@@ -1,0 +1,3455 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#051329">
+    <title>ППО: Збиття дронів «Шахед» — Захист неба</title>
+    <meta name="description" content="Гра-симулятор ППО: захищай небо України та перехоплюй дрони-камікадзе «Шахед». Керуй винищувачами й набирай очки.">
+    <meta property="og:title" content="ППО: Збиття дронів «Шахед» — Захист неба">
+    <meta property="og:description" content="Ігровий симулятор захисту неба від дронів-камікадзе. Запускай гру онлайн без встановлення.">
+    <meta property="og:type" content="website">
+    <style>
+        /* Глобальне скидання та адаптація під Android, iOS, ноутбуки та ПК */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            max-height: 100dvh;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            position: fixed;
+            inset: 0;
+            background-color: #051329;
+            touch-action: none;
+            color: #f8fafc;
+        }
+
+        #game-root {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            max-height: 100dvh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ================= ВЕРХНЯ ІГРОВА ПАНЕЛЬ (HUD) ================= */
+        #top-hud {
+            position: absolute;
+            top: max(4px, env(safe-area-inset-top));
+            left: 8px;
+            right: 8px;
+            width: auto;
+            padding: 4px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            border-radius: 12px;
+            background: rgba(4, 13, 28, 0.72);
+            border: 1px solid rgba(125, 211, 252, 0.22);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .hud-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 5px;
+            width: 100%;
+        }
+
+        .hud-metrics {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 5px;
+            pointer-events: auto;
+        }
+
+        .hud-pill {
+            background: rgba(9, 24, 48, 0.82);
+            border: 1px solid rgba(125, 211, 252, 0.34);
+            border-radius: 8px;
+            padding: 3px 7px;
+            font-size: clamp(10px, 1.25vw, 12px);
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .hud-pill .val {
+            color: #fbbf24;
+            font-variant-numeric: tabular-nums;
+            font-weight: 800;
+        }
+
+        .hud-pill.kills .val {
+            color: #34d399;
+        }
+
+        .hud-pill.missed .val {
+            color: #f87171;
+        }
+
+        .hud-pill.missed.critical {
+            border-color: #ef4444;
+            background: rgba(127, 29, 29, 0.88);
+            animation: pulseWarn 0.85s infinite alternate;
+        }
+
+        @keyframes pulseWarn {
+            from { box-shadow: 0 0 6px rgba(239, 68, 68, 0.4); }
+            to { box-shadow: 0 0 16px rgba(239, 68, 68, 0.95); }
+        }
+
+        .tactical-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 5px;
+            pointer-events: auto;
+        }
+
+        .tac-btn {
+            background: rgba(15, 31, 61, 0.84);
+            border: 1px solid rgba(148, 163, 184, 0.42);
+            color: #f1f5f9;
+            border-radius: 7px;
+            padding: 3px 7px;
+            font-size: clamp(10px, 1.15vw, 11.5px);
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            transition: transform 0.08s, border-color 0.15s, background 0.15s;
+            white-space: nowrap;
+        }
+
+        .tac-btn:active {
+            transform: scale(0.94);
+        }
+
+        .tac-btn.jet {
+            border-color: rgba(56, 189, 248, 0.7);
+            background: linear-gradient(180deg, rgba(3, 105, 161, 0.8) 0%, rgba(12, 74, 110, 0.9) 100%);
+        }
+
+        .tac-btn.weapon {
+            border-color: rgba(251, 191, 36, 0.7);
+            background: linear-gradient(180deg, rgba(180, 83, 9, 0.8) 0%, rgba(120, 53, 15, 0.9) 100%);
+        }
+
+        .tac-btn.view {
+            border-color: rgba(167, 139, 250, 0.7);
+            background: linear-gradient(180deg, rgba(91, 33, 182, 0.75) 0%, rgba(46, 16, 101, 0.88) 100%);
+        }
+
+        .tac-btn.auto-active {
+            border-color: #34d399;
+            background: linear-gradient(180deg, rgba(5, 150, 105, 0.85) 0%, rgba(6, 78, 59, 0.94) 100%);
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
+        }
+
+        .tac-btn.pause {
+            border-color: rgba(253, 224, 71, 0.75);
+            background: linear-gradient(180deg, rgba(202, 138, 4, 0.86) 0%, rgba(133, 77, 14, 0.94) 100%);
+        }
+
+        .tac-btn.restart-top {
+            border-color: rgba(248, 113, 113, 0.65);
+            background: rgba(127, 29, 29, 0.78);
+        }
+
+        .tac-btn.fullscreen {
+            border-color: rgba(56, 189, 248, 0.65);
+            background: rgba(14, 116, 144, 0.75);
+        }
+
+        /* Сповіщення по центру екрана */
+        #toast-banner {
+            position: absolute;
+            top: 74px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.95);
+            background: rgba(6, 24, 52, 0.9);
+            border: 1.5px solid #fbbf24;
+            color: #fef08a;
+            padding: 4px 14px;
+            border-radius: 18px;
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(6px);
+            z-index: 18;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            white-space: nowrap;
+        }
+
+        #toast-banner.visible {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+
+        /* ================= НИЖНЯ ПАНЕЛЬ КЕРУВАННЯ (ТЕЛЕФОН + НОУТБУК) ================= */
+        #bottom-controls {
+            position: absolute;
+            bottom: max(6px, env(safe-area-inset-bottom));
+            left: 8px;
+            right: 8px;
+            width: auto;
+            height: clamp(44px, 7.5vh, 56px);
+            padding: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .altitude-pad {
+            display: flex;
+            flex-direction: row;
+            gap: 6px;
+            pointer-events: auto;
+        }
+
+        .alt-btn {
+            width: clamp(68px, 11vw, 86px);
+            height: clamp(38px, 6.2vh, 46px);
+            border-radius: 11px;
+            border: 1.5px solid rgba(125, 211, 252, 0.62);
+            background: linear-gradient(180deg, rgba(14, 116, 144, 0.72) 0%, rgba(15, 23, 42, 0.88) 100%);
+            color: #ffffff;
+            font-size: clamp(10px, 1.2vw, 11.5px);
+            font-weight: 800;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            cursor: pointer;
+            transition: transform 0.07s, border-color 0.1s, background 0.1s;
+        }
+
+        .alt-btn .icon {
+            font-size: 13px;
+            line-height: 1;
+            color: #fde047;
+        }
+
+        .alt-btn.pressed, .alt-btn:active {
+            transform: scale(0.92);
+            border-color: #fbbf24;
+            background: linear-gradient(180deg, rgba(2, 132, 199, 0.92) 0%, rgba(30, 58, 138, 0.96) 100%);
+        }
+
+        .center-status-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 2px;
+            pointer-events: auto;
+        }
+
+        .weapon-quick-switch {
+            display: flex;
+            gap: 5px;
+        }
+
+        .w-chip {
+            background: rgba(10, 25, 52, 0.82);
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            color: #cbd5e1;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            transition: all 0.12s;
+        }
+
+        .w-chip.active {
+            border-color: #fbbf24;
+            background: linear-gradient(180deg, rgba(180, 83, 9, 0.88) 0%, rgba(120, 53, 15, 0.95) 100%);
+            color: #fef08a;
+            box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+        }
+
+        .center-status-badge {
+            background: rgba(8, 20, 42, 0.8);
+            border: 1px solid rgba(251, 191, 36, 0.52);
+            color: #fef08a;
+            padding: 4px 11px;
+            border-radius: 12px;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        .center-status-badge.auto-mode {
+            border-color: #34d399;
+            color: #6ee7b7;
+            background: rgba(6, 78, 59, 0.86);
+        }
+
+        /* Кнопка ВОГОНЬ з індикатором перезарядки */
+        .fire-trigger {
+            position: relative;
+            overflow: hidden;
+            width: clamp(96px, 14vw, 126px);
+            height: clamp(40px, 6.6vh, 48px);
+            border-radius: 13px;
+            border: 2px solid #fde047;
+            background: linear-gradient(180deg, rgba(239, 68, 68, 0.9) 0%, rgba(185, 28, 28, 0.94) 65%, rgba(127, 29, 29, 0.98) 100%);
+            color: #ffffff;
+            font-size: clamp(11.5px, 1.3vw, 13px);
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            box-shadow: 0 6px 18px rgba(220, 38, 38, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            cursor: pointer;
+            pointer-events: auto;
+            transition: transform 0.07s, box-shadow 0.1s, border-color 0.15s;
+        }
+
+        .fire-reload-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(253, 224, 71, 0.3);
+            transform-origin: left;
+            transform: scaleX(1);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .fire-trigger .fire-ico {
+            font-size: 16px;
+            z-index: 2;
+        }
+
+        .fire-trigger .fire-txt {
+            z-index: 2;
+        }
+
+        .fire-trigger .fire-sub {
+            font-size: 9px;
+            font-weight: 800;
+            color: #fef08a;
+            z-index: 2;
+            opacity: 0.9;
+        }
+
+        .fire-reload-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(253, 224, 71, 0.3);
+            transform-origin: bottom;
+            transform: scaleY(1);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .fire-trigger .fire-ico {
+            font-size: 20px;
+            z-index: 2;
+        }
+
+        .fire-trigger .fire-txt {
+            z-index: 2;
+        }
+
+        .fire-trigger .fire-sub {
+            font-size: 9px;
+            font-weight: 800;
+            color: #fef08a;
+            z-index: 2;
+        }
+
+        .fire-trigger.reloading {
+            border-color: rgba(254, 240, 138, 0.45);
+            filter: saturate(0.72);
+        }
+
+        .fire-trigger.pressed, .fire-trigger:active {
+            transform: scale(0.91);
+            border-color: #ffffff;
+            box-shadow: 0 3px 12px rgba(239, 68, 68, 0.95);
+        }
+
+        /* ================= МОДАЛЬНІ ЕКРАНИ (СТАРТ, ПАУЗА, ФІНАЛ) ================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            max-height: 100dvh;
+            background: radial-gradient(circle at center, rgba(7, 20, 42, 0.44) 0%, rgba(4, 11, 24, 0.86) 100%);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            z-index: 30;
+            overflow: hidden;
+        }
+
+        .glass-panel {
+            width: 100%;
+            max-width: 600px;
+            max-height: 95dvh;
+            background: linear-gradient(165deg, rgba(12, 28, 56, 0.92) 0%, rgba(7, 17, 36, 0.96) 100%);
+            border: 1.5px solid rgba(56, 189, 248, 0.48);
+            border-radius: 18px;
+            padding: clamp(10px, 1.8vh, 16px) clamp(12px, 2vw, 18px);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.16);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .ua-flag-bar {
+            width: 74px;
+            height: 5px;
+            margin: 0 auto 5px auto;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #0057b7 50%, #ffd700 50%);
+            box-shadow: 0 2px 8px rgba(0, 87, 183, 0.5);
+        }
+
+        .game-title {
+            font-size: clamp(17px, 3.6vw, 25px);
+            font-weight: 900;
+            line-height: 1.15;
+            margin-bottom: 2px;
+            background: linear-gradient(90deg, #ffffff 0%, #bae6fd 50%, #fde047 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .game-subtitle {
+            font-size: clamp(10.5px, 1.4vw, 12px);
+            color: #93c5fd;
+            margin-bottom: clamp(6px, 1.2vh, 10px);
+        }
+
+        .opt-group-label {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #cbd5e1;
+            margin-bottom: 4px;
+            text-align: left;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-bottom: clamp(6px, 1.1vh, 9px);
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: clamp(8px, 1.3vh, 11px);
+        }
+
+        .choice-card {
+            background: rgba(15, 23, 42, 0.84);
+            border: 1.5px solid rgba(148, 163, 184, 0.28);
+            border-radius: 10px;
+            padding: clamp(5px, 0.9vh, 7px) 6px;
+            cursor: pointer;
+            transition: all 0.14s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1px;
+            color: #e2e8f0;
+        }
+
+        .choice-card:hover {
+            border-color: rgba(56, 189, 248, 0.78);
+        }
+
+        .choice-card.active {
+            background: linear-gradient(180deg, rgba(3, 105, 161, 0.64) 0%, rgba(12, 74, 110, 0.84) 100%);
+            border-color: #fbbf24;
+            box-shadow: 0 0 16px rgba(251, 191, 36, 0.28);
+            color: #ffffff;
+        }
+
+        .choice-card .c-title {
+            font-size: clamp(11.5px, 1.4vw, 13px);
+            font-weight: 800;
+        }
+
+        .choice-card .c-desc {
+            font-size: clamp(9px, 1.1vw, 10px);
+            color: #94a3b8;
+            line-height: 1.2;
+        }
+
+        .choice-card.active .c-desc {
+            color: #fde68a;
+        }
+
+        .jet-preview-canvas {
+            width: 120px;
+            height: clamp(28px, 4.8vh, 40px);
+            margin-bottom: 1px;
+        }
+
+        .primary-launch-btn {
+            width: 100%;
+            padding: clamp(9px, 1.5vh, 12px) 16px;
+            border-radius: 12px;
+            border: 2px solid #fef08a;
+            background: linear-gradient(90deg, #0057b7 0%, #0284c7 50%, #eab308 100%);
+            color: #ffffff;
+            font-size: clamp(14px, 1.8vw, 16.5px);
+            font-weight: 900;
+            letter-spacing: 0.8px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+            box-shadow: 0 6px 20px rgba(2, 132, 199, 0.5);
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.15s;
+        }
+
+        .primary-launch-btn:hover {
+            filter: brightness(1.08);
+        }
+
+        .primary-launch-btn:active {
+            transform: scale(0.97);
+        }
+
+        .start-actions-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .secondary-action-btn {
+            width: 100%;
+            padding: clamp(7px, 1.1vh, 9px) 8px;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.42);
+            background: rgba(30, 41, 59, 0.88);
+            color: #f8fafc;
+            font-size: clamp(10.5px, 1.2vw, 12px);
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.15s, border-color 0.15s;
+            white-space: nowrap;
+        }
+
+        .secondary-action-btn {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(148, 163, 184, 0.42);
+            background: rgba(30, 41, 59, 0.88);
+            color: #f8fafc;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.15s, border-color 0.15s;
+        }
+
+        .secondary-action-btn:hover {
+            border-color: #38bdf8;
+        }
+
+        .secondary-action-btn:active {
+            transform: scale(0.97);
+        }
+
+        .secondary-action-btn.github-dl {
+            border-color: rgba(52, 211, 153, 0.55);
+            background: rgba(6, 78, 59, 0.72);
+            color: #a7f3d0;
+        }
+
+        .keyboard-legend {
+            margin-top: 6px;
+            font-size: 10px;
+            color: #94a3b8;
+            line-height: 1.25;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+            margin: 12px 0;
+            text-align: left;
+        }
+
+        .summary-cell {
+            background: rgba(15, 23, 42, 0.86);
+            border: 1px solid rgba(56, 189, 248, 0.32);
+            border-radius: 12px;
+            padding: 9px 11px;
+        }
+
+        .summary-cell .s-lbl {
+            font-size: 10.5px;
+            color: #94a3b8;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .summary-cell .s-val {
+            font-size: 18px;
+            font-weight: 900;
+            color: #fbbf24;
+        }
+
+        @media (max-width: 640px) {
+            .hud-pill {
+                padding: 2px 5px;
+                font-size: 10px;
+            }
+            .tac-btn {
+                padding: 2px 5px;
+                font-size: 9.5px;
+            }
+            .alt-btn {
+                width: 62px;
+                height: 38px;
+                font-size: 10px;
+            }
+            .fire-trigger {
+                width: 88px;
+                height: 40px;
+                font-size: 11px;
+            }
+            .center-status-badge {
+                font-size: 8.5px;
+                padding: 2px 6px;
+            }
+            .w-chip {
+                font-size: 9.5px;
+                padding: 2px 7px;
+            }
+            .start-actions-row {
+                grid-template-columns: 1fr;
+            }
+            #toast-banner {
+                top: 86px;
+                font-size: 10.5px;
+                padding: 4px 10px;
+            }
+        }
+
+        @media (max-height: 620px) {
+            .jet-preview-canvas {
+                display: none;
+            }
+            .game-subtitle {
+                margin-bottom: 4px;
+            }
+            .keyboard-legend {
+                display: none;
+            }
+            .choice-card {
+                padding: 4px 5px;
+            }
+            .opt-group-label {
+                margin-bottom: 2px;
+                font-size: 9.5px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div id="game-root">
+    <canvas id="skyCanvas"></canvas>
+
+    <!-- Верхній тактичний HUD -->
+    <header id="top-hud" class="hidden">
+        <div class="hud-row">
+            <div class="hud-metrics">
+                <div class="hud-pill">Висота: <span class="val" id="hud-alt">6 000 м</span></div>
+                <div class="hud-pill kills">Збито «Шахедів»: <span class="val" id="hud-kills">0</span></div>
+                <div class="hud-pill">Очки: <span class="val" id="hud-score">0</span></div>
+                <div class="hud-pill missed" id="hud-missed-pill">Пропущено: <span class="val" id="hud-missed">0 / 5</span></div>
+                <div class="hud-pill">Рівень: <span class="val" id="hud-level">1</span></div>
+            </div>
+            <div class="tactical-strip">
+                <button class="tac-btn fullscreen" id="btn-fullscreen" title="На весь екран">⛶ Весь екран</button>
+                <button class="tac-btn pause" id="btn-pause">⏸ Пауза</button>
+                <button class="tac-btn restart-top" id="btn-restart-top">↻ Спочатку</button>
+            </div>
+        </div>
+
+        <div class="tactical-strip">
+            <button class="tac-btn jet" id="btn-jet">✈️ Літак: <span id="lbl-jet">СУ-27</span></button>
+            <button class="tac-btn weapon" id="btn-weapon">🚀 <span id="lbl-weapon">Ракети</span></button>
+            <button class="tac-btn view" id="btn-view">🌐 <span id="lbl-view">3D</span></button>
+            <button class="tac-btn" id="btn-autopilot">🤖 Автопілот: <span id="lbl-autopilot">ВИМК</span></button>
+            <button class="tac-btn" id="btn-autofire">🎯 Вогонь: <span id="lbl-autofire">РУЧНИЙ</span></button>
+            <button class="tac-btn" id="btn-sound" title="Звук і музика">🔊 Звук</button>
+        </div>
+    </header>
+
+    <!-- Сповіщення по центру -->
+    <div id="toast-banner">РІВЕНЬ 2 — ПОСИЛЕННЯ АТАКИ!</div>
+
+    <!-- Нижні ергономічні органи керування -->
+    <footer id="bottom-controls" class="hidden">
+        <div class="altitude-pad">
+            <button class="alt-btn" id="btn-up">
+                <span class="icon">▲</span>
+                <span>ВГОРУ</span>
+            </button>
+            <button class="alt-btn" id="btn-down">
+                <span class="icon">▼</span>
+                <span>ВНИЗ</span>
+            </button>
+        </div>
+
+        <div class="center-status-wrap">
+            <div class="weapon-quick-switch">
+                <button class="w-chip active" id="chip-missile">🚀 РАКЕТИ</button>
+                <button class="w-chip" id="chip-cannon">🔫 ГАРМАТА</button>
+            </div>
+            <div class="center-status-badge" id="status-badge">🕹️ РУЧНИЙ ПОЛІТ • 🔥 РУЧНИЙ ВОГОНЬ</div>
+        </div>
+
+        <button class="fire-trigger" id="btn-fire">
+            <div class="fire-reload-fill" id="fire-reload-fill"></div>
+            <span class="fire-ico">🔥</span>
+            <span class="fire-txt">ВОГОНЬ</span>
+            <span class="fire-sub" id="lbl-fire-state">РАКЕТА</span>
+        </button>
+    </footer>
+
+    <!-- 1. СТАРТОВЕ МЕНЮ -->
+    <section id="start-modal" class="modal-backdrop">
+        <div class="glass-panel">
+            <div class="ua-flag-bar"></div>
+            <h1 class="game-title">ППО: Збиття дронів «Шахед» — Захист неба</h1>
+            <p class="game-subtitle">Перехоплення ворожих дронів «Шахед-136 / Герань-2» та реактивних «Герань-5»</p>
+
+            <div class="opt-group-label">1. Вибір винищувача ПС ЗСУ (можна міняти прямо в небі):</div>
+            <div class="grid-2" id="sel-jet">
+                <div class="choice-card active" data-val="su27">
+                    <canvas class="jet-preview-canvas" id="preview-su27" width="280" height="92"></canvas>
+                    <div class="c-title">СУ-27 ПС ЗСУ</div>
+                    <div class="c-desc">Піксельний камуфляж, 2 двигуни АЛ-31Ф, ракети Р-27 / Р-73</div>
+                </div>
+                <div class="choice-card" data-val="f16">
+                    <canvas class="jet-preview-canvas" id="preview-f16" width="280" height="92"></canvas>
+                    <div class="c-title">F-16 Fighting Falcon</div>
+                    <div class="c-desc">Have Glass V ПС ЗСУ, золотий ліхтар, ракети AIM-120</div>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom: 0;">
+                <div>
+                    <div class="opt-group-label">2. Режим огляду:</div>
+                    <div class="grid-2" id="sel-view">
+                        <div class="choice-card active" data-val="3d">
+                            <div class="c-title">🌐 3D Віртуальний</div>
+                            <div class="c-desc">Глибина неба і землі</div>
+                        </div>
+                        <div class="choice-card" data-val="2d">
+                            <div class="c-title">🛩️ 2D Класичний</div>
+                            <div class="c-desc">Чіткий тактичний бій</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="opt-group-label">3. Режим керування:</div>
+                    <div class="grid-2" id="sel-control">
+                        <div class="choice-card active" data-val="manual">
+                            <div class="c-title">🕹️ Ручний політ</div>
+                            <div class="c-desc">Повний контроль пілота</div>
+                        </div>
+                        <div class="choice-card" data-val="auto">
+                            <div class="c-title">🤖 Автопілот</div>
+                            <div class="c-desc">Автобій та автонаведення</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="opt-group-label">4. Рівень складності:</div>
+            <div class="grid-3" id="sel-diff">
+                <div class="choice-card" data-val="easy">
+                    <div class="c-title">Легкий</div>
+                    <div class="c-desc">До 7 пропусків<br>Помірні хвилі</div>
+                </div>
+                <div class="choice-card active" data-val="medium">
+                    <div class="c-title">Середній</div>
+                    <div class="c-desc">До 5 пропусків<br>Подвійні хвилі</div>
+                </div>
+                <div class="choice-card" data-val="hard">
+                    <div class="c-title">Складний</div>
+                    <div class="c-desc">До 3 пропусків<br>Швидкі маневри</div>
+                </div>
+            </div>
+
+            <button class="primary-launch-btn" id="btn-start">ПОЧАТИ ГРУ</button>
+
+            <div class="start-actions-row">
+                <button class="secondary-action-btn" id="btn-start-fullscreen">⛶ На весь екран</button>
+                <button class="secondary-action-btn" id="btn-start-sound">🔊 Звук і музика: УВІМК</button>
+                <button class="secondary-action-btn github-dl" id="btn-download-html">📥 Скачати index.html</button>
+            </div>
+
+            <div class="keyboard-legend">
+                Керування: <b>▲/▼</b> або <b>W/S</b> — висота (бере керування у ручну) • <b>ВОГОНЬ / Пробіл</b> — стрільба • <b>E</b> — літак • <b>Q</b> — зброя • <b>F</b> — весь екран
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. МОДАЛЬНЕ ВІКНО ПАУЗИ -->
+    <section id="pause-modal" class="modal-backdrop hidden">
+        <div class="glass-panel" style="max-width: 390px;">
+            <div class="ua-flag-bar"></div>
+            <h2 class="game-title">ПАУЗА</h2>
+            <p class="game-subtitle">Повітряне чергування призупинено</p>
+            <button class="primary-launch-btn" id="btn-resume">▶ Продовжити</button>
+            <button class="secondary-action-btn" style="margin-top: 9px;" id="btn-restart-pause">↻ Почати спочатку</button>
+            <button class="secondary-action-btn" style="margin-top: 9px;" id="btn-menu-pause">🏠 В головне меню</button>
+        </div>
+    </section>
+
+    <!-- 3. МОДАЛЬНЕ ВІКНО ЗАВЕРШЕННЯ МІСІЇ -->
+    <section id="gameover-modal" class="modal-backdrop hidden">
+        <div class="glass-panel" style="max-width: 440px;">
+            <div class="ua-flag-bar"></div>
+            <h2 class="game-title">МІСІЮ ЗАВЕРШЕНО</h2>
+            <p class="game-subtitle">Перевищено ліміт пропущених повітряних цілей</p>
+
+            <div class="summary-grid">
+                <div class="summary-cell">
+                    <span class="s-lbl">Загальна кількість збитих цілей</span>
+                    <span class="s-val" id="end-kills">0</span>
+                </div>
+                <div class="summary-cell">
+                    <span class="s-lbl">Набрані очки</span>
+                    <span class="s-val" id="end-score">0</span>
+                </div>
+                <div class="summary-cell">
+                    <span class="s-lbl">Пройдений рівень</span>
+                    <span class="s-val" id="end-level">Рівень 1</span>
+                </div>
+                <div class="summary-cell">
+                    <span class="s-lbl">Найкращий рекорд</span>
+                    <span class="s-val" id="end-best">0</span>
+                </div>
+            </div>
+
+            <button class="primary-launch-btn" id="btn-play-again">🔄 Грати ще раз</button>
+            <button class="secondary-action-btn" style="margin-top: 9px;" id="btn-menu-end">🏠 В головне меню</button>
+        </div>
+    </section>
+</div>
+
+<script>
+/**
+ * СУ-27: Захист українського неба
+ * Повноцінна інтерактивна 2D/3D авіагра з процедурною фотореалістичною графікою
+ * та синтезованим бойовим звуком Web Audio API (торохтіння «Шахедів», свист, кулемет, ракети, вибухи, фонова музика).
+ */
+(function () {
+    'use strict';
+
+    // Безпечний радіус кола (гарантує відсутність IndexSizeError)
+    function safeR(r) {
+        return Math.max(0.1, r);
+    }
+
+    // ==================== DOM ПОСИЛАННЯ ====================
+    const canvas = document.getElementById('skyCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const topHud = document.getElementById('top-hud');
+    const bottomControls = document.getElementById('bottom-controls');
+    const toastBanner = document.getElementById('toast-banner');
+
+    const startModal = document.getElementById('start-modal');
+    const pauseModal = document.getElementById('pause-modal');
+    const gameoverModal = document.getElementById('gameover-modal');
+
+    const hudAlt = document.getElementById('hud-alt');
+    const hudKills = document.getElementById('hud-kills');
+    const hudScore = document.getElementById('hud-score');
+    const hudMissed = document.getElementById('hud-missed');
+    const hudMissedPill = document.getElementById('hud-missed-pill');
+    const hudLevel = document.getElementById('hud-level');
+
+    const btnJet = document.getElementById('btn-jet');
+    const btnWeapon = document.getElementById('btn-weapon');
+    const btnView = document.getElementById('btn-view');
+    const btnAutopilot = document.getElementById('btn-autopilot');
+    const btnAutofire = document.getElementById('btn-autofire');
+    const btnSound = document.getElementById('btn-sound');
+    const btnStartSound = document.getElementById('btn-start-sound');
+    const btnFullscreen = document.getElementById('btn-fullscreen');
+    const btnStartFullscreen = document.getElementById('btn-start-fullscreen');
+    const btnPause = document.getElementById('btn-pause');
+    const btnRestartTop = document.getElementById('btn-restart-top');
+
+    const lblJet = document.getElementById('lbl-jet');
+    const lblWeapon = document.getElementById('lbl-weapon');
+    const lblView = document.getElementById('lbl-view');
+    const lblAutopilot = document.getElementById('lbl-autopilot');
+    const lblAutofire = document.getElementById('lbl-autofire');
+
+    const btnUp = document.getElementById('btn-up');
+    const btnDown = document.getElementById('btn-down');
+    const btnFire = document.getElementById('btn-fire');
+    const fireReloadFill = document.getElementById('fire-reload-fill');
+    const lblFireState = document.getElementById('lbl-fire-state');
+    const statusBadge = document.getElementById('status-badge');
+    const chipMissile = document.getElementById('chip-missile');
+    const chipCannon = document.getElementById('chip-cannon');
+
+    // ==================== РЕАЛІСТИЧНИЙ ЗВУКОВИЙ РУШІЙ (WEB AUDIO API) ====================
+    class RealisticCombatAudio {
+        constructor() {
+            this.ctx = null;
+            this.enabled = true;
+            this.masterGain = null;
+            this.ambientStarted = false;
+
+            // Безперервні звукові канали
+            this.shahedOsc1 = null;
+            this.shahedOsc2 = null;
+            this.shahedLfo = null;
+            this.shahedGain = null;
+            this.shahedFilter = null;
+
+            this.jetTurbineOsc = null;
+            this.jetTurbineGain = null;
+            this.windGain = null;
+            this.windFilter = null;
+
+            this.musicStep = 0;
+            this.musicTimer = null;
+        }
+
+        unlock() {
+            if (!this.enabled) return;
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                this.ctx = new AudioCtx();
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.85;
+                this.masterGain.connect(this.ctx.destination);
+            }
+            if (this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+            if (!this.ambientStarted && this.ctx) {
+                this.startContinuousChannels();
+                this.startSubtleMusic();
+                this.ambientStarted = true;
+            }
+        }
+
+        toggle() {
+            this.enabled = !this.enabled;
+            btnSound.textContent = this.enabled ? '🔊 Звук' : '🔇 Без звуку';
+            btnStartSound.textContent = this.enabled ? '🔊 Звук і музика: УВІМК' : '🔇 Звук і музика: ВИМК';
+
+            if (this.enabled) {
+                this.unlock();
+                if (this.masterGain && this.ctx) {
+                    this.masterGain.gain.setTargetAtTime(0.85, this.ctx.currentTime, 0.08);
+                }
+            } else if (this.masterGain && this.ctx) {
+                this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.08);
+            }
+        }
+
+        // Запуск безперервних каналів: торохтіння мопеда «Шахед» та турбінний свист винищувача
+        startContinuousChannels() {
+            try {
+                const now = this.ctx.currentTime;
+
+                // 1. Характерне двотактне деренчання двигуна «Шахед-136 / Герань» (62–88 Гц + вібрація 21 Гц)
+                this.shahedOsc1 = this.ctx.createOscillator();
+                this.shahedOsc2 = this.ctx.createOscillator();
+                this.shahedLfo = this.ctx.createOscillator();
+                const lfoDepth = this.ctx.createGain();
+                this.shahedFilter = this.ctx.createBiquadFilter();
+                this.shahedGain = this.ctx.createGain();
+
+                this.shahedOsc1.type = 'sawtooth';
+                this.shahedOsc1.frequency.setValueAtTime(68, now);
+
+                this.shahedOsc2.type = 'square';
+                this.shahedOsc2.frequency.setValueAtTime(136, now);
+
+                // Модуляція вихлопу (ефект «мопеда / газонокосарки»)
+                this.shahedLfo.type = 'sine';
+                this.shahedLfo.frequency.setValueAtTime(21.5, now);
+                lfoDepth.gain.setValueAtTime(28, now);
+
+                this.shahedFilter.type = 'bandpass';
+                this.shahedFilter.frequency.setValueAtTime(240, now);
+                this.shahedFilter.Q.setValueAtTime(2.6, now);
+
+                this.shahedGain.gain.setValueAtTime(0.0001, now);
+
+                this.shahedLfo.connect(lfoDepth);
+                lfoDepth.connect(this.shahedOsc1.frequency);
+                lfoDepth.connect(this.shahedFilter.frequency);
+
+                this.shahedOsc1.connect(this.shahedFilter);
+                this.shahedOsc2.connect(this.shahedFilter);
+                this.shahedFilter.connect(this.shahedGain);
+                this.shahedGain.connect(this.masterGain);
+
+                this.shahedOsc1.start(now);
+                this.shahedOsc2.start(now);
+                this.shahedLfo.start(now);
+
+                // 2. Високочастотний свист турбіни винищувача + шум повітряного потоку
+                this.jetTurbineOsc = this.ctx.createOscillator();
+                this.jetTurbineGain = this.ctx.createGain();
+                this.jetTurbineOsc.type = 'sine';
+                this.jetTurbineOsc.frequency.setValueAtTime(1180, now);
+                this.jetTurbineGain.gain.setValueAtTime(0.0001, now);
+                this.jetTurbineOsc.connect(this.jetTurbineGain);
+                this.jetTurbineGain.connect(this.masterGain);
+                this.jetTurbineOsc.start(now);
+
+                // Аеродинамічний вітер
+                const noiseLen = this.ctx.sampleRate * 2;
+                const noiseBuf = this.ctx.createBuffer(1, noiseLen, this.ctx.sampleRate);
+                const ch = noiseBuf.getChannelData(0);
+                for (let i = 0; i < noiseLen; i++) ch[i] = Math.random() * 2 - 1;
+
+                const windSrc = this.ctx.createBufferSource();
+                windSrc.buffer = noiseBuf;
+                windSrc.loop = true;
+
+                this.windFilter = this.ctx.createBiquadFilter();
+                this.windFilter.type = 'bandpass';
+                this.windFilter.frequency.setValueAtTime(420, now);
+                this.windFilter.Q.setValueAtTime(1.4, now);
+
+                this.windGain = this.ctx.createGain();
+                this.windGain.gain.setValueAtTime(0.0001, now);
+
+                windSrc.connect(this.windFilter);
+                this.windFilter.connect(this.windGain);
+                this.windGain.connect(this.masterGain);
+                windSrc.start(now);
+            } catch (e) {}
+        }
+
+        // Легка, ненав'язлива українська фонова мелодія (Am - F - C - G)
+        startSubtleMusic() {
+            const chords = [
+                [220.00, 261.63, 329.63], // Am
+                [174.61, 220.00, 261.63], // F
+                [196.00, 261.63, 329.63], // C/G
+                [196.00, 246.94, 293.66]  // G
+            ];
+            const melodyNotes = [440, 523.25, 493.88, 392.00, 440, 329.63, 392.00, 329.63];
+
+            const playStep = () => {
+                if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+                if (state.mode === 'paused') return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const chord = chords[this.musicStep % chords.length];
+
+                    // М'який атмосферний пад (дуже тихо ~0.025)
+                    chord.forEach(freq => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now);
+
+                        gain.gain.setValueAtTime(0.0001, now);
+                        gain.gain.linearRampToValueAtTime(0.022, now + 0.45);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.35);
+
+                        osc.connect(gain);
+                        gain.connect(this.masterGain);
+                        osc.start(now);
+                        osc.stop(now + 2.4);
+                    });
+
+                    // Ніжна верхня нота
+                    const mFreq = melodyNotes[this.musicStep % melodyNotes.length];
+                    const mOsc = this.ctx.createOscillator();
+                    const mGain = this.ctx.createGain();
+                    mOsc.type = 'sine';
+                    mOsc.frequency.setValueAtTime(mFreq, now + 0.15);
+                    mGain.gain.setValueAtTime(0.0001, now + 0.15);
+                    mGain.gain.linearRampToValueAtTime(0.018, now + 0.4);
+                    mGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.0);
+                    mOsc.connect(mGain);
+                    mGain.connect(this.masterGain);
+                    mOsc.start(now + 0.15);
+                    mOsc.stop(now + 2.1);
+
+                    this.musicStep++;
+                } catch (e) {}
+            };
+
+            playStep();
+            this.musicTimer = setInterval(playStep, 2350);
+        }
+
+        // Динамічне оновлення звуку двигунів Шахедів та свисту винищувача
+        updateDynamicAmbience(isPlaying, enemies, playerVy, maxSpeed) {
+            if (!this.ctx || !this.ambientStarted) return;
+            const now = this.ctx.currentTime;
+
+            if (!this.enabled || !isPlaying) {
+                if (this.shahedGain) this.shahedGain.gain.setTargetAtTime(0.0001, now, 0.12);
+                if (this.jetTurbineGain) this.jetTurbineGain.gain.setTargetAtTime(0.0001, now, 0.12);
+                if (this.windGain) this.windGain.gain.setTargetAtTime(0.0001, now, 0.12);
+                return;
+            }
+
+            // Пошук найближчого дрона для розрахунку гучності торохтіння і ефекту Доплера
+            let closestDist = Infinity;
+            let closestType = 'geran2';
+            let activeCount = 0;
+
+            for (const en of enemies) {
+                if (en.dying) continue;
+                activeCount++;
+                const d = Math.hypot(en.x - state.player.x, en.y - state.player.y);
+                if (d < closestDist) {
+                    closestDist = d;
+                    closestType = en.type;
+                }
+            }
+
+            if (activeCount > 0 && closestDist < W * 1.15) {
+                const proximity = Math.max(0, Math.min(1, 1 - closestDist / (W * 1.15)));
+                const targetVol = (0.04 + proximity * 0.14) * Math.min(1.35, 0.8 + activeCount * 0.15);
+                const baseFreq = closestType === 'geran5' ? 112 : (64 + proximity * 18);
+
+                this.shahedOsc1.frequency.setTargetAtTime(baseFreq, now, 0.08);
+                this.shahedOsc2.frequency.setTargetAtTime(baseFreq * 2, now, 0.08);
+                this.shahedLfo.frequency.setTargetAtTime(closestType === 'geran5' ? 34 : 21.5, now, 0.08);
+                this.shahedGain.gain.setTargetAtTime(targetVol, now, 0.1);
+            } else {
+                this.shahedGain.gain.setTargetAtTime(0.0001, now, 0.15);
+            }
+
+            // Свист турбіни і вітру при маневруванні літака
+            const maneuverIntensity = Math.min(1, Math.abs(playerVy) / (maxSpeed || 400));
+            const turbineFreq = 1120 + maneuverIntensity * 440;
+            this.jetTurbineOsc.frequency.setTargetAtTime(turbineFreq, now, 0.08);
+            this.jetTurbineGain.gain.setTargetAtTime(0.014 + maneuverIntensity * 0.022, now, 0.1);
+
+            this.windFilter.frequency.setTargetAtTime(380 + maneuverIntensity * 480, now, 0.1);
+            this.windGain.gain.setTargetAtTime(0.025 + maneuverIntensity * 0.035, now, 0.1);
+        }
+
+        // Звук запуску ракети + свист польоту
+        playMissileLaunch() {
+            if (!this.enabled || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+
+                // Реактивний старт (білий шум + фільтр)
+                const len = Math.floor(this.ctx.sampleRate * 0.42);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.45));
+                }
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(980, now);
+                filter.frequency.exponentialRampToValueAtTime(320, now + 0.42);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.24, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.masterGain);
+                src.start(now);
+
+                // Високий свист ракети в повітрі
+                const whistle = this.ctx.createOscillator();
+                const wGain = this.ctx.createGain();
+                whistle.type = 'sine';
+                whistle.frequency.setValueAtTime(1450, now);
+                whistle.frequency.exponentialRampToValueAtTime(2400, now + 0.16);
+                whistle.frequency.exponentialRampToValueAtTime(680, now + 0.40);
+
+                wGain.gain.setValueAtTime(0.06, now);
+                wGain.gain.exponentialRampToValueAtTime(0.001, now + 0.40);
+
+                whistle.connect(wGain);
+                wGain.connect(this.masterGain);
+                whistle.start(now);
+                whistle.stop(now + 0.41);
+            } catch (e) {}
+        }
+
+        // Звук авіаційної гармати / кулемета (удар + свист кулі)
+        playCannonShot() {
+            if (!this.enabled || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+
+                // Низькочастотний удар затвора і пострілу
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(195, now);
+                osc.frequency.exponentialRampToValueAtTime(36, now + 0.065);
+
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start(now);
+                osc.stop(now + 0.075);
+
+                // Короткий свист трасуючого снаряда
+                const zip = this.ctx.createOscillator();
+                const zGain = this.ctx.createGain();
+                zip.type = 'sine';
+                zip.frequency.setValueAtTime(2100 + Math.random() * 400, now);
+                zip.frequency.exponentialRampToValueAtTime(850, now + 0.055);
+                zGain.gain.setValueAtTime(0.035, now);
+                zGain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+                zip.connect(zGain);
+                zGain.connect(this.masterGain);
+                zip.start(now);
+                zip.stop(now + 0.06);
+            } catch (e) {}
+        }
+
+        // Звук ворожого обстрілу / свист трасерів у небі
+        playEnemyFlakWhiz() {
+            if (!this.enabled || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1850, now);
+                osc.frequency.exponentialRampToValueAtTime(420, now + 0.22);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.06, now + 0.07);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start(now);
+                osc.stop(now + 0.23);
+            } catch (e) {}
+        }
+
+        // Потужний багатошаровий вибух при збитті цілі
+        playExplosion(heavy = false) {
+            if (!this.enabled || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const dur = heavy ? 0.85 : 0.65;
+
+                // 1. Ударна вибухова хвиля (шум через lowpass)
+                const len = Math.floor(this.ctx.sampleRate * dur);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
+                }
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(heavy ? 380 : 480, now);
+                filter.frequency.exponentialRampToValueAtTime(42, now + dur);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(heavy ? 0.46 : 0.36, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.masterGain);
+                src.start(now);
+
+                // 2. Глибокий суб-бас детонації бойової частини
+                const sub = this.ctx.createOscillator();
+                const subGain = this.ctx.createGain();
+                sub.type = 'sine';
+                sub.frequency.setValueAtTime(heavy ? 95 : 115, now);
+                sub.frequency.exponentialRampToValueAtTime(24, now + 0.45);
+
+                subGain.gain.setValueAtTime(heavy ? 0.45 : 0.35, now);
+                subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+
+                sub.connect(subGain);
+                subGain.connect(this.masterGain);
+                sub.start(now);
+                sub.stop(now + 0.48);
+            } catch (e) {}
+        }
+
+        playBeep(freq = 680) {
+            if (!this.enabled || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+                osc.frequency.exponentialRampToValueAtTime(freq * 1.32, now + 0.1);
+
+                gain.gain.setValueAtTime(0.11, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            } catch (e) {}
+        }
+    }
+
+    const audio = new RealisticCombatAudio();
+
+    // ==================== НАЛАШТУВАННЯ ТА СТАН ГРИ ====================
+    const DIFFICULTY_CFG = {
+        easy: { maxMissed: 7, spawnSec: 2.15, speedMult: 0.88, geran5Prob: 0.22, doubleWaveProb: 0.08, evasive: false },
+        medium: { maxMissed: 5, spawnSec: 1.65, speedMult: 1.06, geran5Prob: 0.34, doubleWaveProb: 0.28, evasive: false },
+        hard: { maxMissed: 3, spawnSec: 1.25, speedMult: 1.26, geran5Prob: 0.46, doubleWaveProb: 0.44, evasive: true }
+    };
+
+    const STORAGE_KEY = 'su27_ua_sky_best_score_v2';
+
+    const state = {
+        mode: 'start',          // 'start' | 'playing' | 'paused' | 'gameover'
+        jet: 'su27',            // 'su27' | 'f16'
+        view: '3d',             // '3d' | '2d'
+        difficulty: 'medium',   // 'easy' | 'medium' | 'hard'
+        weapon: 'missile',      // 'missile' | 'cannon'
+        autopilot: false,
+        autoFire: false,
+
+        score: 0,
+        bestScore: Number(localStorage.getItem(STORAGE_KEY) || 0),
+        kills: 0,
+        missed: 0,
+        maxMissed: 5,
+        level: 1,
+        altitude: 6000,
+
+        time: 0,
+        shake: 0,
+        horizonTilt: 0,
+
+        player: {
+            x: 165,
+            y: 300,
+            vy: 0,
+            pitch: 0,
+            recoil: 0,
+            muzzleFlash: 0,
+            sonicWave: 0
+        },
+
+        input: {
+            up: false,
+            down: false,
+            fire: false,
+            dragging: false,
+            dragTargetY: null
+        },
+
+        timers: {
+            spawn: 0.35,
+            missileCd: 0,
+            missileMaxCd: 0.58,
+            cannonCd: 0,
+            burstLeft: 0,
+            flakTimer: 3.5,
+            toastTimeout: null
+        },
+
+        enemies: [],
+        missiles: [],
+        tracers: [],
+        enemyFlak: [],
+        particles: [],
+        miniDebris: [],
+        contrails: [],
+        cirrus: [],
+        clouds: [],
+        stars: []
+    };
+
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let lastFrameTime = 0;
+
+    // ==================== АДАПТИВНИЙ РОЗМІР CANVAS (HiDPI) ====================
+    function resizeViewport() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        state.player.x = W < 640 ? Math.max(82, W * 0.17) : Math.max(135, Math.min(W * 0.18, 240));
+        state.player.y = Math.max(102, Math.min(H - 122, state.player.y));
+    }
+
+    window.addEventListener('resize', resizeViewport);
+    resizeViewport();
+
+    // ==================== ІНІЦІАЛІЗАЦІЯ ЖИВОГО НЕБА ====================
+    function buildLivingSky() {
+        state.cirrus = [];
+        for (let i = 0; i < 12; i++) {
+            state.cirrus.push({
+                x: Math.random() * W * 1.4,
+                y: 42 + Math.random() * (H * 0.42),
+                len: 170 + Math.random() * 250,
+                speed: 14 + Math.random() * 16,
+                alpha: 0.08 + Math.random() * 0.12
+            });
+        }
+
+        state.clouds = [];
+        for (let i = 0; i < 22; i++) {
+            const layer = i < 7 ? 0 : (i < 17 ? 1 : 2);
+            state.clouds.push({
+                x: Math.random() * W * 1.4,
+                y: 65 + Math.random() * (H - 140),
+                w: layer === 2 ? (190 + Math.random() * 240) : (125 + Math.random() * 195),
+                h: layer === 2 ? (16 + Math.random() * 20) : (38 + Math.random() * 54),
+                speed: layer === 0 ? (24 + Math.random() * 18) : (layer === 1 ? (58 + Math.random() * 38) : (290 + Math.random() * 160)),
+                layer,
+                z: 0.06 + Math.random() * 0.94,
+                puffs: [
+                    { dx: 0.00, dy: 0.04, r: 0.52 },
+                    { dx: 0.23, dy: -0.22, r: 0.72 },
+                    { dx: 0.49, dy: -0.15, r: 0.68 },
+                    { dx: 0.74, dy: 0.02, r: 0.50 },
+                    { dx: 0.36, dy: 0.14, r: 0.54 }
+                ]
+            });
+        }
+
+        state.stars = [];
+        for (let i = 0; i < 65; i++) {
+            state.stars.push({
+                x: Math.random() * W,
+                y: Math.random() * (H * 0.48),
+                size: 0.8 + Math.random() * 1.6,
+                alpha: 0.2 + Math.random() * 0.7,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+    }
+
+    buildLivingSky();
+
+    // ==================== ПРЕВ'Ю ЛІТАКІВ У СТАРТОВОМУ МЕНЮ ====================
+    function renderMenuJetPreviews() {
+        const cSu = document.getElementById('preview-su27');
+        if (cSu) {
+            const pCtx = cSu.getContext('2d');
+            pCtx.clearRect(0, 0, cSu.width, cSu.height);
+            pCtx.save();
+            pCtx.translate(142, 50);
+            pCtx.scale(1.65, 1.65);
+            drawSu27Model(pCtx, false);
+            pCtx.restore();
+        }
+
+        const cF16 = document.getElementById('preview-f16');
+        if (cF16) {
+            const pCtx = cF16.getContext('2d');
+            pCtx.clearRect(0, 0, cF16.width, cF16.height);
+            pCtx.save();
+            pCtx.translate(142, 50);
+            pCtx.scale(1.65, 1.65);
+            drawF16Model(pCtx, false);
+            pCtx.restore();
+        }
+    }
+
+    // ==================== НАЛАШТУВАННЯ КАРТОК У СТАРТОВОМУ МЕНЮ ====================
+    function bindMenuCards(containerId, callback) {
+        const container = document.getElementById(containerId);
+        container.querySelectorAll('.choice-card').forEach(card => {
+            card.addEventListener('click', () => {
+                container.querySelectorAll('.choice-card').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                audio.unlock();
+                audio.playBeep(680);
+                callback(card.dataset.val);
+            });
+        });
+    }
+
+    bindMenuCards('sel-jet', val => { state.jet = val; });
+    bindMenuCards('sel-view', val => { state.view = val; });
+    bindMenuCards('sel-diff', val => { state.difficulty = val; });
+    bindMenuCards('sel-control', val => {
+        const isAuto = val === 'auto';
+        state.autopilot = isAuto;
+        state.autoFire = isAuto;
+    });
+
+    // Кнопка завантаження готового файлу index.html для GitHub Pages
+    document.getElementById('btn-download-html').addEventListener('click', () => {
+        audio.unlock();
+        audio.playBeep(820);
+        try {
+            const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        } catch (e) {}
+    });
+
+    // ==================== КЕРУВАННЯ СТАНАМИ ГРИ ====================
+    function showToast(text) {
+        toastBanner.textContent = text;
+        toastBanner.classList.add('visible');
+        if (state.timers.toastTimeout) clearTimeout(state.timers.toastTimeout);
+        state.timers.toastTimeout = setTimeout(() => {
+            toastBanner.classList.remove('visible');
+        }, 2300);
+    }
+
+    function startMission() {
+        audio.unlock();
+        const cfg = DIFFICULTY_CFG[state.difficulty];
+
+        state.mode = 'playing';
+        state.score = 0;
+        state.kills = 0;
+        state.missed = 0;
+        state.maxMissed = cfg.maxMissed;
+        state.level = 1;
+        state.shake = 0;
+        state.horizonTilt = 0;
+
+        state.player.x = W < 640 ? Math.max(82, W * 0.17) : Math.max(135, Math.min(W * 0.18, 240));
+        state.player.y = H * 0.48;
+        state.player.vy = 0;
+        state.player.pitch = 0;
+        state.player.recoil = 0;
+        state.player.muzzleFlash = 0;
+        state.player.sonicWave = 0.85;
+
+        state.autoFire = state.autopilot;
+
+        state.enemies = [];
+        state.missiles = [];
+        state.tracers = [];
+        state.enemyFlak = [];
+        state.particles = [];
+        state.miniDebris = [];
+        state.contrails = [];
+
+        state.timers.spawn = 0.35;
+        state.timers.missileCd = 0;
+        state.timers.cannonCd = 0;
+        state.timers.burstLeft = 0;
+        state.timers.flakTimer = 2.8;
+
+        startModal.classList.add('hidden');
+        pauseModal.classList.add('hidden');
+        gameoverModal.classList.add('hidden');
+        topHud.classList.remove('hidden');
+        bottomControls.classList.remove('hidden');
+
+        syncUIControls();
+        syncHUDMetrics();
+        showToast(state.autopilot ? '🤖 АВТОПІЛОТ І АВТОВОГОНЬ УВІМКНЕНО' : '🕹️ РУЧНИЙ ПОЛІТ • ТИСНІТЬ «ВОГОНЬ»');
+    }
+
+    function pauseMission() {
+        if (state.mode !== 'playing') return;
+        state.mode = 'paused';
+        state.input.up = false;
+        state.input.down = false;
+        state.input.fire = false;
+        pauseModal.classList.remove('hidden');
+    }
+
+    function resumeMission() {
+        if (state.mode !== 'paused') return;
+        state.mode = 'playing';
+        pauseModal.classList.add('hidden');
+        lastFrameTime = performance.now();
+    }
+
+    function finishMission() {
+        state.mode = 'gameover';
+        state.input.up = false;
+        state.input.down = false;
+        state.input.fire = false;
+
+        if (state.score > state.bestScore) {
+            state.bestScore = state.score;
+            try { localStorage.setItem(STORAGE_KEY, String(state.bestScore)); } catch (e) {}
+        }
+
+        topHud.classList.add('hidden');
+        bottomControls.classList.add('hidden');
+        toastBanner.classList.remove('visible');
+        gameoverModal.classList.remove('hidden');
+
+        document.getElementById('end-kills').textContent = state.kills;
+        document.getElementById('end-score').textContent = state.score.toLocaleString('uk-UA');
+        document.getElementById('end-level').textContent = `Рівень ${state.level}`;
+        document.getElementById('end-best').textContent = state.bestScore.toLocaleString('uk-UA');
+    }
+
+    function openMainMenu() {
+        state.mode = 'start';
+        topHud.classList.add('hidden');
+        bottomControls.classList.add('hidden');
+        pauseModal.classList.add('hidden');
+        gameoverModal.classList.add('hidden');
+        toastBanner.classList.remove('visible');
+        startModal.classList.remove('hidden');
+    }
+
+    // ==================== ПЕРЕМИКАЧІ РЕЖИМІВ ====================
+    function engageManualOverride() {
+        if (!state.autopilot && !state.autoFire) return;
+        state.autopilot = false;
+        state.autoFire = false;
+        audio.playBeep(520);
+        syncUIControls();
+        showToast('🕹️ РУЧНИЙ ПОЛІТ І РУЧНИЙ ВОГОНЬ');
+    }
+
+    function toggleAutopilotMode() {
+        audio.unlock();
+        state.autopilot = !state.autopilot;
+        state.autoFire = state.autopilot;
+        audio.playBeep(state.autopilot ? 780 : 520);
+        syncUIControls();
+        showToast(state.autopilot ? '🤖 АВТОПІЛОТ + АВТОВОГОНЬ УВІМКНЕНО' : '🕹️ РУЧНИЙ ПОЛІТ І РУЧНИЙ ВОГОНЬ');
+    }
+
+    function toggleAutoFireMode() {
+        audio.unlock();
+        state.autoFire = !state.autoFire;
+        audio.playBeep(720);
+        syncUIControls();
+        showToast(state.autoFire ? '🔥 АВТОВОГОНЬ УВІМКНЕНО' : '🕹️ РУЧНИЙ ВОГОНЬ АКТИВНИЙ');
+    }
+
+    function toggleJetType() {
+        audio.unlock();
+        state.jet = state.jet === 'su27' ? 'f16' : 'su27';
+        state.player.sonicWave = 1.0;
+        state.shake = Math.max(state.shake, 4.5);
+        audio.playBeep(840);
+        syncUIControls();
+        showToast(state.jet === 'su27' ? '✈️ ВИНИЩУВАЧ: СУ-27 ПС ЗСУ' : '✈️ ВИНИЩУВАЧ: F-16 FIGHTING FALCON');
+    }
+
+    function setWeaponType(newWeapon) {
+        audio.unlock();
+        state.weapon = newWeapon;
+        audio.playBeep(660);
+        syncUIControls();
+        showToast(state.weapon === 'missile' ? '🚀 ОЗБРОЄННЯ: РАКЕТИ «ПОВІТРЯ-ПОВІТРЯ»' : '🔫 ОЗБРОЄННЯ: АВІАЦІЙНА ГАРМАТА');
+    }
+
+    function toggleWeaponType() {
+        setWeaponType(state.weapon === 'missile' ? 'cannon' : 'missile');
+    }
+
+    function toggleViewPerspective() {
+        audio.unlock();
+        state.view = state.view === '3d' ? '2d' : '3d';
+        audio.playBeep(740);
+        syncUIControls();
+        showToast(state.view === '3d' ? '🌐 РЕЖИМ: 3D ВІРТУАЛЬНА ПЕРСПЕКТИВА' : '🛩️ РЕЖИМ: 2D ТАКТИЧНИЙ ОГЛЯД');
+    }
+
+    function syncUIControls() {
+        lblJet.textContent = state.jet === 'su27' ? 'СУ-27' : 'F-16';
+        lblWeapon.textContent = state.weapon === 'missile' ? 'Ракети' : 'Гармата';
+        lblView.textContent = state.view.toUpperCase();
+
+        chipMissile.classList.toggle('active', state.weapon === 'missile');
+        chipCannon.classList.toggle('active', state.weapon === 'cannon');
+
+        lblAutopilot.textContent = state.autopilot ? 'УВІМК' : 'ВИМК';
+        btnAutopilot.classList.toggle('auto-active', state.autopilot);
+
+        lblAutofire.textContent = state.autoFire ? 'АВТО' : 'РУЧНИЙ';
+        btnAutofire.classList.toggle('auto-active', state.autoFire);
+
+        if (state.autopilot && state.autoFire) {
+            statusBadge.textContent = '🤖 АВТОПІЛОТ • АВТОВОГОНЬ';
+            statusBadge.classList.add('auto-mode');
+        } else if (state.autoFire) {
+            statusBadge.textContent = '🕹️ РУЧНИЙ ПОЛІТ • 🔥 АВТОВОГОНЬ';
+            statusBadge.classList.add('auto-mode');
+        } else {
+            statusBadge.textContent = '🕹️ РУЧНИЙ ПОЛІТ • 🔥 РУЧНИЙ ВОГОНЬ';
+            statusBadge.classList.remove('auto-mode');
+        }
+    }
+
+    function syncFireButtonUI() {
+        if (state.weapon === 'missile') {
+            const cd = state.timers.missileCd;
+            const maxCd = state.timers.missileMaxCd;
+            if (cd > 0) {
+                const ratio = Math.max(0, Math.min(1, 1 - cd / maxCd));
+                fireReloadFill.style.transform = `scaleX(${ratio})`;
+                btnFire.classList.add('reloading');
+                lblFireState.textContent = 'ЗАРЯД...';
+            } else {
+                fireReloadFill.style.transform = 'scaleX(1)';
+                btnFire.classList.remove('reloading');
+                lblFireState.textContent = state.autoFire ? 'АВТО' : 'РАКЕТА';
+            }
+        } else {
+            fireReloadFill.style.transform = 'scaleX(1)';
+            btnFire.classList.remove('reloading');
+            lblFireState.textContent = state.autoFire ? 'АВТО' : 'ЧЕРГА';
+        }
+    }
+
+    function syncHUDMetrics() {
+        const minY = 82;
+        const maxY = Math.max(180, H - 72);
+        const norm = 1 - Math.max(0, Math.min(1, (state.player.y - minY) / (maxY - minY)));
+        state.altitude = Math.round((1000 + norm * 11000) / 10) * 10;
+
+        hudAlt.textContent = `${state.altitude.toLocaleString('uk-UA')} м`;
+        hudKills.textContent = state.kills;
+        hudScore.textContent = state.score.toLocaleString('uk-UA');
+        hudMissed.textContent = `${state.missed} / ${state.maxMissed}`;
+        hudLevel.textContent = state.level;
+
+        if (state.missed >= state.maxMissed - 1 && state.maxMissed > 1) {
+            hudMissedPill.classList.add('critical');
+        } else {
+            hudMissedPill.classList.remove('critical');
+        }
+    }
+
+    // ==================== ПОВНОЕКРАННИЙ РЕЖИМ (FULLSCREEN) ====================
+    function toggleFullscreenMode() {
+        audio.unlock();
+        audio.playBeep(760);
+        try {
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                const el = document.documentElement;
+                if (el.requestFullscreen) {
+                    el.requestFullscreen().catch(() => {});
+                } else if (el.webkitRequestFullscreen) {
+                    el.webkitRequestFullscreen();
+                }
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                }
+            }
+        } catch (e) {}
+    }
+
+    function updateFullscreenLabels() {
+        const isFull = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (btnFullscreen) btnFullscreen.textContent = isFull ? '🗗 Вийти' : '⛶ Весь екран';
+        if (btnStartFullscreen) btnStartFullscreen.textContent = isFull ? '🗗 Звичайний екран' : '⛶ На весь екран';
+        setTimeout(resizeViewport, 80);
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenLabels);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenLabels);
+
+    // ==================== ПОДІЇ КНОПОК, СЕНСОРА ТА КЛАВІАТУРИ ====================
+    document.getElementById('btn-start').addEventListener('click', startMission);
+    btnPause.addEventListener('click', pauseMission);
+    btnRestartTop.addEventListener('click', startMission);
+    btnFullscreen.addEventListener('click', toggleFullscreenMode);
+    btnStartFullscreen.addEventListener('click', toggleFullscreenMode);
+    document.getElementById('btn-resume').addEventListener('click', resumeMission);
+    document.getElementById('btn-restart-pause').addEventListener('click', startMission);
+    document.getElementById('btn-menu-pause').addEventListener('click', openMainMenu);
+    document.getElementById('btn-play-again').addEventListener('click', startMission);
+    document.getElementById('btn-menu-end').addEventListener('click', openMainMenu);
+
+    btnJet.addEventListener('click', toggleJetType);
+    btnWeapon.addEventListener('click', toggleWeaponType);
+    chipMissile.addEventListener('click', () => setWeaponType('missile'));
+    chipCannon.addEventListener('click', () => setWeaponType('cannon'));
+    btnView.addEventListener('click', toggleViewPerspective);
+    btnAutopilot.addEventListener('click', toggleAutopilotMode);
+    btnAutofire.addEventListener('click', toggleAutoFireMode);
+
+    const handleSoundToggle = () => {
+        audio.toggle();
+    };
+    btnSound.addEventListener('click', handleSoundToggle);
+    btnStartSound.addEventListener('click', handleSoundToggle);
+
+    function bindHoldTrigger(el, onPress, onRelease) {
+        el.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            audio.unlock();
+            el.classList.add('pressed');
+            onPress();
+        });
+        const end = (e) => {
+            if (e) e.preventDefault();
+            el.classList.remove('pressed');
+            onRelease();
+        };
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointerleave', end);
+        el.addEventListener('pointercancel', end);
+    }
+
+    bindHoldTrigger(btnUp, () => {
+        engageManualOverride();
+        state.input.up = true;
+        state.input.dragTargetY = null;
+    }, () => {
+        state.input.up = false;
+    });
+
+    bindHoldTrigger(btnDown, () => {
+        engageManualOverride();
+        state.input.down = true;
+        state.input.dragTargetY = null;
+    }, () => {
+        state.input.down = false;
+    });
+
+    bindHoldTrigger(btnFire, () => {
+        state.input.fire = true;
+        executeManualFire();
+    }, () => {
+        state.input.fire = false;
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (state.mode !== 'playing') return;
+        audio.unlock();
+
+        const clickedEnemy = state.enemies.find(en => !en.dying && Math.hypot(en.x - e.clientX, en.y - e.clientY) < 48);
+        if (clickedEnemy) {
+            state.player.y = Math.max(82, Math.min(H - 72, clickedEnemy.y));
+            executeManualFire(clickedEnemy);
+            return;
+        }
+
+        engageManualOverride();
+        state.input.dragging = true;
+        state.input.dragTargetY = e.clientY;
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+        if (state.mode !== 'playing' || !state.input.dragging) return;
+        state.input.dragTargetY = e.clientY;
+    });
+
+    window.addEventListener('pointerup', () => {
+        state.input.dragging = false;
+        state.input.dragTargetY = null;
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+            if (state.mode === 'playing') engageManualOverride();
+            state.input.up = true;
+            state.input.dragTargetY = null;
+        } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+            if (state.mode === 'playing') engageManualOverride();
+            state.input.down = true;
+            state.input.dragTargetY = null;
+        } else if (e.code === 'Space') {
+            if (state.mode === 'playing') {
+                e.preventDefault();
+                audio.unlock();
+                if (!state.input.fire) executeManualFire();
+                state.input.fire = true;
+            }
+        } else if (e.code === 'KeyE') {
+            if (state.mode === 'playing') toggleJetType();
+        } else if (e.code === 'KeyQ') {
+            if (state.mode === 'playing') toggleWeaponType();
+        } else if (e.code === 'KeyV') {
+            if (state.mode === 'playing') toggleViewPerspective();
+        } else if (e.code === 'KeyA') {
+            if (state.mode === 'playing') toggleAutopilotMode();
+        } else if (e.code === 'KeyF') {
+            toggleFullscreenMode();
+        } else if (e.code === 'KeyP' || e.code === 'Escape') {
+            if (state.mode === 'playing') pauseMission();
+            else if (state.mode === 'paused') resumeMission();
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') state.input.up = false;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') state.input.down = false;
+        if (e.code === 'Space') state.input.fire = false;
+    });
+
+    // ==================== ПРИЦІЛЮВАННЯ ТА ОЗБРОЄННЯ ====================
+    function getPrimaryLockedTarget() {
+        let best = null;
+        let bestScore = Infinity;
+        for (const en of state.enemies) {
+            if (en.hp <= 0 || en.dying) continue;
+            const dx = en.x - state.player.x;
+            if (dx > 25) {
+                const dy = Math.abs(en.y - state.player.y);
+                const score = dx * 0.75 + dy * 1.25 + (en.incomingMissiles || 0) * 320;
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = en;
+                }
+            }
+        }
+        return best;
+    }
+
+    function executeManualFire(explicitTarget = null) {
+        if (state.mode !== 'playing') return;
+        if (state.weapon === 'missile') {
+            if (state.timers.missileCd <= 0) {
+                fireHomingMissile(explicitTarget);
+                state.timers.missileCd = state.timers.missileMaxCd;
+            }
+        } else {
+            if (state.timers.burstLeft <= 0 && state.timers.cannonCd <= 0) {
+                state.timers.burstLeft = 7;
+            }
+        }
+    }
+
+    function fireHomingMissile(explicitTarget = null) {
+        const target = explicitTarget || getPrimaryLockedTarget();
+        if (target) {
+            target.incomingMissiles = (target.incomingMissiles || 0) + 1;
+        }
+
+        audio.playMissileLaunch();
+        state.player.recoil = 5.5;
+        state.shake = Math.max(state.shake, 2.6);
+
+        state.missiles.push({
+            x: state.player.x + 38,
+            y: state.player.y + 12,
+            vx: 540,
+            vy: state.player.vy * 0.25,
+            target,
+            smokeTrail: [],
+            life: 3.6
+        });
+    }
+
+    function fireCannonRound() {
+        audio.playCannonShot();
+        state.player.muzzleFlash = 0.06;
+        state.player.recoil = 2.6;
+        state.shake = Math.max(state.shake, 1.8);
+
+        const angle = state.player.pitch * 0.65;
+        const speed = 1190;
+        const spread = (Math.random() - 0.5) * 16;
+
+        state.tracers.push({
+            x: state.player.x + 54,
+            y: state.player.y + 4,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed + spread,
+            life: 1.35
+        });
+
+        // Відстріляна латунна гільза
+        state.miniDebris.push({
+            kind: 'casing',
+            x: state.player.x + 16,
+            y: state.player.y + 8,
+            vx: -75 - Math.random() * 45,
+            vy: 95 + Math.random() * 60,
+            rot: Math.random() * Math.PI,
+            vRot: 18,
+            w: 4.5,
+            h: 2,
+            color: '#f59e0b',
+            ember: false,
+            smoke: false,
+            life: 0.55,
+            maxLife: 0.55
+        });
+    }
+
+    // ==================== СПАВН ВОРОЖИХ ДРОНІВ ====================
+    function spawnWave() {
+        const cfg = DIFFICULTY_CFG[state.difficulty];
+        const count = Math.random() < cfg.doubleWaveProb ? 2 : 1;
+
+        for (let i = 0; i < count; i++) {
+            const levelMult = 1 + (state.level - 1) * 0.11;
+            const g5Chance = Math.min(0.75, cfg.geran5Prob + (state.level - 1) * 0.045);
+            const isGeran5 = Math.random() < g5Chance;
+
+            const minY = 86;
+            const maxY = Math.max(180, H - 82);
+            const spawnY = minY + Math.random() * (maxY - minY);
+            const baseSpd = isGeran5 ? 255 : 165;
+
+            state.enemies.push({
+                type: isGeran5 ? 'geran5' : 'geran2',
+                label: isGeran5 ? 'ГЕРАНЬ-5' : 'ШАХЕД-136 / ГЕРАНЬ-2',
+                x: W + 85 + i * 115,
+                y: spawnY,
+                baseY: spawnY,
+                vx: -baseSpd * cfg.speedMult * levelMult * (0.93 + Math.random() * 0.16),
+                vy: 0,
+                waveAmp: cfg.evasive ? (isGeran5 ? 26 : 18) : (isGeran5 ? 14 : 9),
+                waveFreq: cfg.evasive ? 3.5 : 2.1,
+                phase: Math.random() * Math.PI * 2,
+                depthZ: 0.84 + Math.random() * 0.30,
+                hp: isGeran5 ? 2 : 1,
+                maxHp: isGeran5 ? 2 : 1,
+                points: isGeran5 ? 200 : 100,
+                propSpin: 0,
+                hitFlash: 0,
+                incomingMissiles: 0,
+                dying: false,
+                deathTimer: 0,
+                rollAngle: 0
+            });
+        }
+    }
+
+    // ==================== РЕАЛІСТИЧНЕ ЗБИТТЯ ТА МІНІ-УЛАМКИ ====================
+    function triggerShootDown(enemy, scale = 1) {
+        const idx = state.enemies.indexOf(enemy);
+        if (idx !== -1) state.enemies.splice(idx, 1);
+
+        audio.playExplosion(enemy.type === 'geran5');
+        state.shake = Math.max(state.shake, 9.0 * scale);
+
+        const x = enemy.x;
+        const y = enemy.y;
+
+        // 1. Спалах детонації бойової частини
+        state.particles.push({
+            kind: 'flash',
+            x,
+            y,
+            radius: 50 * scale,
+            alpha: 1,
+            life: 0.16,
+            maxLife: 0.16
+        });
+
+        // 2. Ударна хвиля в повітрі
+        state.particles.push({
+            kind: 'shockwave',
+            x,
+            y,
+            radius: 8,
+            maxRadius: 92 * scale,
+            alpha: 0.95,
+            life: 0.42,
+            maxLife: 0.42
+        });
+
+        // 3. Вогняна куля та клуби чорного диму
+        const puffCount = Math.round(32 * scale);
+        const firePalette = ['#ffffff', '#fef08a', '#fb923c', '#ef4444'];
+        for (let i = 0; i < puffCount; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = (30 + Math.random() * 245) * scale;
+            const isSmoke = i > puffCount * 0.55;
+            state.particles.push({
+                kind: isSmoke ? 'smoke' : 'fire',
+                x,
+                y,
+                vx: Math.cos(ang) * spd - (isSmoke ? 55 : 15),
+                vy: Math.sin(ang) * spd - (isSmoke ? 32 : 0),
+                size: (isSmoke ? 12 : 5) + Math.random() * 9 * scale,
+                alpha: 1,
+                life: (isSmoke ? 1.05 : 0.48) + Math.random() * 0.3,
+                maxLife: isSmoke ? 1.35 : 0.72,
+                color: isSmoke ? '#1e293b' : firePalette[Math.floor(Math.random() * firePalette.length)]
+            });
+        }
+
+        // 4. 38 дрібних композитних міні-уламків крила, фюзеляжу та розпечених іскор
+        const debrisCount = Math.round(38 * scale);
+        const shardColors = ['#0f172a', '#1e293b', '#334155', '#475569', '#64748b'];
+        for (let d = 0; d < debrisCount; d++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = (70 + Math.random() * 295) * scale;
+            const isEmber = d < debrisCount * 0.42;
+            const hasSmokeTrail = !isEmber && d % 2 === 0;
+
+            state.miniDebris.push({
+                kind: isEmber ? 'ember' : 'shard',
+                x: x + (Math.random() - 0.5) * 14,
+                y: y + (Math.random() - 0.5) * 14,
+                vx: Math.cos(ang) * spd - 45,
+                vy: Math.sin(ang) * spd - 55,
+                rot: Math.random() * Math.PI * 2,
+                vRot: (Math.random() - 0.5) * 22,
+                w: isEmber ? (2.5 + Math.random() * 2.5) : (4 + Math.random() * 7),
+                h: isEmber ? (2.5 + Math.random() * 2.5) : (2 + Math.random() * 4.5),
+                color: isEmber ? (Math.random() < 0.5 ? '#fef08a' : '#f97316') : shardColors[d % shardColors.length],
+                ember: isEmber,
+                smoke: hasSmokeTrail,
+                life: 0.85 + Math.random() * 0.75,
+                maxLife: 1.6
+            });
+        }
+
+        state.kills++;
+        state.score += enemy.points * state.level;
+        if (state.score > state.bestScore) {
+            state.bestScore = state.score;
+            try { localStorage.setItem(STORAGE_KEY, String(state.bestScore)); } catch (e) {}
+        }
+
+        const nextLevel = Math.floor(state.kills / 10) + 1;
+        if (nextLevel > state.level) {
+            state.level = nextLevel;
+            showToast(`РІВЕНЬ ${state.level} — ПОСИЛЕННЯ АТАКИ!`);
+        }
+        syncHUDMetrics();
+    }
+
+    function hitEnemy(enemy, dmg) {
+        if (enemy.dying) return;
+        enemy.hp -= dmg;
+        enemy.hitFlash = 0.12;
+
+        if (enemy.hp <= 0) {
+            if (Math.random() < 0.25 && enemy.x > W * 0.25) {
+                enemy.dying = true;
+                enemy.deathTimer = 0.42;
+                enemy.vy = 140 + Math.random() * 80;
+                audio.playCannonShot();
+            } else {
+                triggerShootDown(enemy, enemy.type === 'geran5' ? 1.25 : 1.0);
+            }
+        } else {
+            for (let i = 0; i < 12; i++) {
+                state.miniDebris.push({
+                    kind: 'ember',
+                    x: enemy.x - 10,
+                    y: enemy.y,
+                    vx: -80 - Math.random() * 140,
+                    vy: (Math.random() - 0.5) * 180,
+                    rot: 0,
+                    vRot: 0,
+                    w: 3,
+                    h: 3,
+                    color: '#fde047',
+                    ember: true,
+                    smoke: false,
+                    life: 0.32,
+                    maxLife: 0.32
+                });
+            }
+        }
+    }
+
+    // ==================== АВТОПІЛОТ ====================
+    function getAutopilotTargetAltitude() {
+        const p = state.player;
+        const threats = state.enemies.filter(e => !e.dying && e.x > p.x - 15);
+        if (threats.length === 0) {
+            return H * 0.46 + Math.sin(state.time * 1.35) * 52;
+        }
+
+        let primary = threats[0];
+        let minThreat = Infinity;
+        for (const t of threats) {
+            const metric = t.x + (t.incomingMissiles || 0) * 150;
+            if (metric < minThreat) {
+                minThreat = metric;
+                primary = t;
+            }
+        }
+
+        let desiredY = primary.y;
+        if (primary.x - p.x < 135 && Math.abs(primary.y - p.y) < 42) {
+            desiredY = primary.y > H * 0.5 ? primary.y - 80 : primary.y + 80;
+        }
+        return desiredY;
+    }
+
+    // ==================== ОНОВЛЕННЯ СИМУЛЯЦІЇ ====================
+    function updateSimulation(dt) {
+        state.time += dt;
+        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 28);
+
+        // Оновлення живого звукового фону (двигуни Шахедів + турбіна + вітер)
+        audio.updateDynamicAmbience(state.mode === 'playing', state.enemies, state.player.vy, 400);
+
+        for (const cs of state.cirrus) {
+            cs.x -= cs.speed * dt;
+            if (cs.x + cs.len < -50) {
+                cs.x = W + 60;
+                cs.y = 42 + Math.random() * (H * 0.42);
+            }
+        }
+
+        for (const c of state.clouds) {
+            const mult = state.mode === 'playing' ? 1.38 : 0.72;
+            c.x -= c.speed * dt * mult;
+            if (c.x + c.w < -60) {
+                c.x = W + 80 + Math.random() * 120;
+                c.y = 65 + Math.random() * (H - 140);
+            }
+            if (state.view === '3d') {
+                c.z -= dt * 0.34;
+                if (c.z <= 0.05) {
+                    c.z = 1.0;
+                    c.x = Math.random() * W;
+                    c.y = 65 + Math.random() * (H - 140);
+                }
+            }
+        }
+
+        if (state.mode !== 'playing') return;
+
+        // 1. Політ винищувача
+        const p = state.player;
+        const maxSpeed = 400;
+        const minY = 82;
+        const maxY = Math.max(180, H - 72);
+
+        let targetVy = 0;
+        if (state.autopilot) {
+            const autoY = getAutopilotTargetAltitude();
+            const dy = autoY - p.y;
+            if (Math.abs(dy) > 4) {
+                targetVy = Math.max(-maxSpeed * 0.92, Math.min(maxSpeed * 0.92, dy * 4.6));
+            }
+        } else {
+            if (state.input.up) targetVy = -maxSpeed;
+            else if (state.input.down) targetVy = maxSpeed;
+            else if (state.input.dragTargetY !== null) {
+                const dy = state.input.dragTargetY - p.y;
+                if (Math.abs(dy) > 5) {
+                    targetVy = Math.max(-maxSpeed, Math.min(maxSpeed, dy * 5.8));
+                }
+            }
+        }
+
+        p.vy += (targetVy - p.vy) * Math.min(1, dt * 11.5);
+        p.y += p.vy * dt;
+
+        if (p.y < minY) { p.y = minY; p.vy = 0; }
+        if (p.y > maxY) { p.y = maxY; p.vy = 0; }
+
+        const desiredPitch = (p.vy / maxSpeed) * 0.40;
+        p.pitch += (desiredPitch - p.pitch) * Math.min(1, dt * 10);
+        state.horizonTilt += ((p.vy / maxSpeed) * 0.055 - state.horizonTilt) * Math.min(1, dt * 6);
+
+        if (p.muzzleFlash > 0) p.muzzleFlash -= dt;
+        if (p.sonicWave > 0) p.sonicWave -= dt * 1.8;
+        if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 26);
+
+        if (Math.random() < 0.85) {
+            state.contrails.push({
+                x: p.x - 36,
+                y: p.y + 4,
+                alpha: 0.45,
+                size: 2.2
+            });
+        }
+        for (let i = state.contrails.length - 1; i >= 0; i--) {
+            const tr = state.contrails[i];
+            tr.x -= 295 * dt;
+            tr.alpha -= dt * 0.55;
+            tr.size += dt * 4.4;
+            if (tr.alpha <= 0) state.contrails.splice(i, 1);
+        }
+
+        // 2. Атмосферний обстріл / трасери ППО з землі для реалістичної картини бою
+        state.timers.flakTimer -= dt;
+        if (state.timers.flakTimer <= 0) {
+            state.timers.flakTimer = 2.6 + Math.random() * 3.2;
+            audio.playEnemyFlakWhiz();
+            const startX = W * (0.45 + Math.random() * 0.45);
+            for (let k = 0; k < 4; k++) {
+                state.enemyFlak.push({
+                    x: startX + k * 14,
+                    y: H + 10 + k * 22,
+                    vx: -180 - Math.random() * 90,
+                    vy: -680 - Math.random() * 140,
+                    life: 1.2
+                });
+            }
+        }
+
+        for (let i = state.enemyFlak.length - 1; i >= 0; i--) {
+            const fl = state.enemyFlak[i];
+            fl.x += fl.vx * dt;
+            fl.y += fl.vy * dt;
+            fl.life -= dt;
+            if (fl.life <= 0 || fl.y < -30) {
+                state.enemyFlak.splice(i, 1);
+            }
+        }
+
+        // 3. Генерація хвиль ворожих БПЛА
+        const cfg = DIFFICULTY_CFG[state.difficulty];
+        const interval = Math.max(0.56, cfg.spawnSec * Math.pow(0.91, state.level - 1));
+        state.timers.spawn -= dt;
+        if (state.timers.spawn <= 0) {
+            spawnWave();
+            state.timers.spawn = interval * (0.82 + Math.random() * 0.36);
+        }
+
+        // 4. Озброєння
+        if (state.timers.missileCd > 0) state.timers.missileCd = Math.max(0, state.timers.missileCd - dt);
+        if (state.timers.cannonCd > 0) state.timers.cannonCd = Math.max(0, state.timers.cannonCd - dt);
+
+        if (state.weapon === 'missile') {
+            if (state.autoFire) {
+                const hasTarget = state.enemies.some(e => !e.dying && e.x > p.x + 45 && e.x < W + 30);
+                const autoCd = Math.max(0.72, 1.22 - state.level * 0.04);
+                if (hasTarget && state.timers.missileCd <= 0) {
+                    fireHomingMissile();
+                    state.timers.missileCd = autoCd;
+                }
+            } else if (state.input.fire && state.timers.missileCd <= 0) {
+                fireHomingMissile();
+                state.timers.missileCd = state.timers.missileMaxCd;
+            }
+        } else {
+            if (state.autoFire) {
+                const aligned = state.enemies.some(e => !e.dying && e.x > p.x + 35 && Math.abs(e.y - p.y) < 32);
+                if (aligned && state.timers.burstLeft <= 0 && state.timers.cannonCd <= 0) {
+                    state.timers.burstLeft = 7;
+                }
+            } else if (state.input.fire && state.timers.burstLeft <= 0 && state.timers.cannonCd <= 0) {
+                state.timers.burstLeft = 7;
+            }
+
+            if (state.timers.burstLeft > 0 && state.timers.cannonCd <= 0) {
+                fireCannonRound();
+                state.timers.burstLeft--;
+                state.timers.cannonCd = state.timers.burstLeft > 0 ? 0.048 : 0.21;
+            }
+        }
+
+        syncFireButtonUI();
+
+        // 5. Ракети
+        for (let i = state.missiles.length - 1; i >= 0; i--) {
+            const m = state.missiles[i];
+            m.life -= dt;
+
+            if (m.target && !m.target.dying && m.target.hp > 0) {
+                const dx = m.target.x - m.x;
+                const dy = m.target.y - m.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                const desVx = (dx / dist) * 820;
+                const desVy = (dy / dist) * 820;
+                m.vx += (desVx - m.vx) * Math.min(1, dt * 9.2);
+                m.vy += (desVy - m.vy) * Math.min(1, dt * 9.2);
+            } else {
+                m.vx += 260 * dt;
+            }
+
+            m.x += m.vx * dt;
+            m.y += m.vy * dt;
+            m.smokeTrail.push({ x: m.x, y: m.y });
+            if (m.smokeTrail.length > 22) m.smokeTrail.shift();
+
+            let hit = false;
+            for (const en of state.enemies) {
+                if (en.dying || en.hp <= 0) continue;
+                if (Math.hypot(en.x - m.x, en.y - m.y) < 38) {
+                    hitEnemy(en, 2);
+                    hit = true;
+                    break;
+                }
+            }
+
+            if (hit || m.life <= 0 || m.x > W + 90) {
+                state.missiles.splice(i, 1);
+            }
+        }
+
+        // 6. Трасуючі снаряди гармати
+        for (let i = state.tracers.length - 1; i >= 0; i--) {
+            const tr = state.tracers[i];
+            tr.x += tr.vx * dt;
+            tr.y += tr.vy * dt;
+            tr.life -= dt;
+
+            let hit = false;
+            for (const en of state.enemies) {
+                if (en.dying || en.hp <= 0) continue;
+                if (Math.abs(en.x - tr.x) < 38 && Math.abs(en.y - tr.y) < 25) {
+                    hitEnemy(en, 1);
+                    hit = true;
+                    break;
+                }
+            }
+
+            if (hit || tr.life <= 0 || tr.x > W + 60) {
+                state.tracers.splice(i, 1);
+            }
+        }
+
+        // 7. Ворожі дрони
+        for (let i = state.enemies.length - 1; i >= 0; i--) {
+            const en = state.enemies[i];
+            en.propSpin += 48 * dt;
+            if (en.hitFlash > 0) en.hitFlash -= dt;
+
+            if (en.dying) {
+                en.deathTimer -= dt;
+                en.x += en.vx * 0.65 * dt;
+                en.y += en.vy * dt;
+                en.vy += 260 * dt;
+                en.rollAngle += 9 * dt;
+
+                state.particles.push({
+                    kind: 'smoke',
+                    x: en.x,
+                    y: en.y,
+                    vx: 30,
+                    vy: -20,
+                    size: 7 + Math.random() * 5,
+                    alpha: 0.85,
+                    life: 0.45,
+                    maxLife: 0.45,
+                    color: '#0f172a'
+                });
+
+                if (en.deathTimer <= 0) {
+                    triggerShootDown(en, en.type === 'geran5' ? 1.25 : 1.0);
+                }
+                continue;
+            }
+
+            en.phase += en.waveFreq * dt;
+            en.x += en.vx * dt;
+            en.y = en.baseY + Math.sin(en.phase) * en.waveAmp;
+
+            if (Math.random() < (en.type === 'geran5' ? 0.75 : 0.34)) {
+                state.particles.push({
+                    kind: 'smoke',
+                    x: en.x + 30,
+                    y: en.y,
+                    vx: 45 + Math.random() * 25,
+                    vy: (Math.random() - 0.5) * 10,
+                    size: en.type === 'geran5' ? 4.5 : 2.8,
+                    alpha: en.type === 'geran5' ? 0.55 : 0.25,
+                    life: 0.34,
+                    maxLife: 0.34,
+                    color: en.type === 'geran5' ? '#94a3b8' : '#cbd5e1'
+                });
+            }
+
+            if (en.x < -50) {
+                state.enemies.splice(i, 1);
+                state.missed++;
+                syncHUDMetrics();
+                if (state.missed >= state.maxMissed) {
+                    finishMission();
+                    return;
+                }
+            }
+        }
+
+        // 8. Вибухи та міні-уламки
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+            const pt = state.particles[i];
+            pt.life -= dt;
+            if (pt.kind === 'shockwave') {
+                const prog = 1 - pt.life / pt.maxLife;
+                pt.radius = 8 + (pt.maxRadius - 8) * prog;
+                pt.alpha = 1 - prog;
+            } else if (pt.kind === 'flash') {
+                pt.alpha = Math.max(0, pt.life / pt.maxLife);
+            } else {
+                pt.x += (pt.vx || 0) * dt;
+                pt.y += (pt.vy || 0) * dt;
+                pt.alpha = Math.max(0, pt.life / pt.maxLife);
+            }
+            if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+
+        for (let i = state.miniDebris.length - 1; i >= 0; i--) {
+            const mb = state.miniDebris[i];
+            mb.life -= dt;
+            mb.vx *= Math.pow(0.45, dt);
+            mb.vy += 265 * dt;
+            mb.x += mb.vx * dt;
+            mb.y += mb.vy * dt;
+            mb.rot += mb.vRot * dt;
+
+            if (mb.smoke && Math.random() < 0.55) {
+                state.particles.push({
+                    kind: 'smoke',
+                    x: mb.x,
+                    y: mb.y,
+                    vx: 15,
+                    vy: -12,
+                    size: 2.6,
+                    alpha: 0.52,
+                    life: 0.36,
+                    maxLife: 0.36,
+                    color: '#334155'
+                });
+            }
+
+            if (mb.life <= 0 || mb.y > H + 50) {
+                state.miniDebris.splice(i, 1);
+            }
+        }
+
+        syncHUDMetrics();
+    }
+
+    // ==================== ВІДМАЛЬОВКА РЕАЛІСТИЧНОГО НЕБА ТА УКРАЇНСЬКОГО ГОРИЗОНТУ ====================
+    function renderSkyWorld() {
+        const altNorm = Math.max(0, Math.min(1, (state.altitude - 1000) / 11000));
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+        if (altNorm < 0.45) {
+            skyGrad.addColorStop(0, '#093968');
+            skyGrad.addColorStop(0.46, '#0284c7');
+            skyGrad.addColorStop(0.84, '#7dd3fc');
+            skyGrad.addColorStop(1, '#e0f2fe');
+        } else {
+            skyGrad.addColorStop(0, '#041026');
+            skyGrad.addColorStop(0.44, '#035388');
+            skyGrad.addColorStop(0.84, '#38bdf8');
+            skyGrad.addColorStop(1, '#bae6fd');
+        }
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        if (altNorm > 0.42) {
+            const starAlphaMult = (altNorm - 0.42) * 1.65;
+            for (const s of state.stars) {
+                const twinkle = 0.75 + 0.25 * Math.sin(state.time * 3 + s.phase);
+                ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha * starAlphaMult * twinkle})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, safeR(s.size), 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Сонце, корона, об'ємні промені та відблиски об'єктива
+        const sunX = W * 0.82;
+        const sunY = H * 0.15;
+
+        ctx.save();
+        ctx.translate(sunX, sunY);
+        ctx.rotate(Math.sin(state.time * 0.14) * 0.05);
+        const rayGrad = ctx.createLinearGradient(0, 0, -W * 0.55, H * 0.65);
+        rayGrad.addColorStop(0, 'rgba(255, 251, 214, 0.18)');
+        rayGrad.addColorStop(1, 'rgba(255, 251, 214, 0)');
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-W * 0.68, H * 0.55);
+        ctx.lineTo(-W * 0.36, H * 0.80);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        const sunGlow = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, 220);
+        sunGlow.addColorStop(0, 'rgba(255, 255, 245, 0.98)');
+        sunGlow.addColorStop(0.14, 'rgba(254, 240, 138, 0.65)');
+        sunGlow.addColorStop(0.45, 'rgba(186, 230, 253, 0.20)');
+        sunGlow.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 220, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(254, 249, 195, 0.09)';
+        ctx.beginPath();
+        ctx.arc(sunX - W * 0.19, sunY + H * 0.14, 24, 0, Math.PI * 2);
+        ctx.arc(sunX - W * 0.32, sunY + H * 0.24, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Висотні перисті хмари
+        for (const cs of state.cirrus) {
+            const cGrad = ctx.createLinearGradient(cs.x, cs.y, cs.x + cs.len, cs.y);
+            cGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+            cGrad.addColorStop(0.5, `rgba(255, 255, 255, ${cs.alpha})`);
+            cGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = cGrad;
+            ctx.beginPath();
+            ctx.ellipse(cs.x + cs.len * 0.5, cs.y, cs.len * 0.5, 4.5, -0.04, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Реалістичний горизонт українських ланів у 3D-режимі або силует пагорбів у 2D
+        if (state.view === '3d') {
+            ctx.save();
+            const horizonY = H * (0.50 + altNorm * 0.08);
+            ctx.translate(W * 0.5, horizonY);
+            ctx.rotate(state.horizonTilt);
+            ctx.translate(-W * 0.5, -horizonY);
+
+            const earthGrad = ctx.createLinearGradient(0, horizonY, 0, H + 120);
+            earthGrad.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
+            earthGrad.addColorStop(0.25, 'rgba(22, 101, 52, 0.42)');
+            earthGrad.addColorStop(0.65, 'rgba(133, 77, 14, 0.45)');
+            earthGrad.addColorStop(1, 'rgba(15, 23, 42, 0.82)');
+            ctx.fillStyle = earthGrad;
+            ctx.fillRect(-120, horizonY, W + 240, H - horizonY + 150);
+
+            // Перспективна сітка полів та лісосмуг
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.14)';
+            ctx.lineWidth = 1;
+            const vpX = W * 0.55;
+            for (let k = -5; k <= 5; k++) {
+                ctx.beginPath();
+                ctx.moveTo(vpX, horizonY);
+                ctx.lineTo(vpX + k * (W * 0.24), H + 100);
+                ctx.stroke();
+            }
+
+            const scroll = (state.time * 180) % 60;
+            for (let row = 1; row <= 6; row++) {
+                const t = Math.pow((row * 60 + scroll) / 420, 1.8);
+                const ry = horizonY + t * (H - horizonY + 60);
+                ctx.beginPath();
+                ctx.moveTo(-120, ry);
+                ctx.lineTo(W + 120, ry);
+                ctx.stroke();
+            }
+            ctx.restore();
+        } else {
+            const ridgeY = H * (0.86 + altNorm * 0.08);
+            ctx.fillStyle = 'rgba(14, 79, 130, 0.22)';
+            ctx.beginPath();
+            ctx.moveTo(0, H);
+            for (let x = 0; x <= W + 80; x += 80) {
+                const peak = Math.sin(x * 0.004 + state.time * 0.07) * 24 + Math.cos(x * 0.009) * 14;
+                ctx.lineTo(x, ridgeY + peak);
+            }
+            ctx.lineTo(W, H);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Об'ємні багатошарові купчасті хмари
+        for (const c of state.clouds) {
+            ctx.save();
+            if (state.view === '3d') {
+                const scale = 0.24 + (1 - c.z) * 1.15;
+                const px = W * 0.54 + (c.x - W * 0.5) * scale;
+                const py = H * 0.76 + (c.y - H * 0.46) * scale;
+                ctx.translate(px, py);
+                ctx.scale(scale, scale);
+            } else {
+                ctx.translate(c.x, c.y);
+            }
+
+            if (c.layer === 2) {
+                const wispGrad = ctx.createLinearGradient(0, 0, c.w, 0);
+                wispGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+                wispGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.14)');
+                wispGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                ctx.fillStyle = wispGrad;
+                ctx.beginPath();
+                ctx.ellipse(c.w * 0.5, 0, c.w * 0.5, c.h * 0.35, 0, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                const alpha = c.layer === 0 ? 0.35 : 0.76;
+                ctx.fillStyle = `rgba(123, 158, 196, ${alpha * 0.78})`;
+                ctx.beginPath();
+                for (const pf of c.puffs) {
+                    ctx.arc(c.w * pf.dx, c.h * (pf.dy + 0.13), safeR(c.h * pf.r), 0, Math.PI * 2);
+                }
+                ctx.fill();
+
+                ctx.fillStyle = `rgba(255, 252, 244, ${alpha})`;
+                ctx.beginPath();
+                for (const pf of c.puffs) {
+                    ctx.arc(c.w * pf.dx, c.h * pf.dy, safeR(c.h * pf.r * 0.94), 0, Math.PI * 2);
+                }
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+    }
+
+    // ==================== ВІДМАЛЬОВКА ВИНИЩУВАЧІВ СУ-27 ТА F-16 ====================
+    function renderPlayerJet() {
+        const p = state.player;
+
+        for (const tr of state.contrails) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${tr.alpha})`;
+            ctx.beginPath();
+            ctx.arc(tr.x, tr.y, safeR(tr.size), 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.save();
+        ctx.translate(p.x - p.recoil, p.y);
+        ctx.rotate(p.pitch);
+
+        const baseScale = W < 640 ? 0.94 : 1.12;
+        const viewScale = state.view === '3d' ? 1.12 : 1.0;
+        ctx.scale(baseScale * viewScale, baseScale * viewScale);
+
+        if (p.sonicWave > 0) {
+            ctx.strokeStyle = `rgba(224, 242, 254, ${p.sonicWave})`;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 84 * (1.25 - p.sonicWave * 0.25), 42, 0, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        if (state.jet === 'su27') {
+            drawSu27Model(ctx, true);
+        } else {
+            drawF16Model(ctx, true);
+        }
+
+        if (p.muzzleFlash > 0) {
+            const flashGrad = ctx.createRadialGradient(58, 3, 2, 76, 3, 28);
+            flashGrad.addColorStop(0, '#ffffff');
+            flashGrad.addColorStop(0.4, '#fef08a');
+            flashGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+            ctx.fillStyle = flashGrad;
+            ctx.beginPath();
+            ctx.moveTo(54, 2);
+            ctx.lineTo(95, -9);
+            ctx.lineTo(80, 3);
+            ctx.lineTo(97, 13);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    function drawSu27Model(c, animateFlame = true) {
+        const flameLen = animateFlame ? (32 + Math.random() * 18) : 34;
+
+        // Форсажні струмені двох двигунів АЛ-31Ф з ударними дисками Маха
+        for (let eng = 0; eng < 2; eng++) {
+            const yOff = eng === 0 ? 1 : 6;
+            const flameGrad = c.createLinearGradient(-48, yOff, -48 - flameLen, yOff);
+            flameGrad.addColorStop(0, '#ffffff');
+            flameGrad.addColorStop(0.25, '#38bdf8');
+            flameGrad.addColorStop(0.65, '#f97316');
+            flameGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+            c.fillStyle = flameGrad;
+            c.beginPath();
+            c.moveTo(-48, yOff - 3.5);
+            c.lineTo(-48 - flameLen, yOff);
+            c.lineTo(-48, yOff + 3.5);
+            c.closePath();
+            c.fill();
+
+            c.fillStyle = 'rgba(255, 255, 255, 0.78)';
+            c.beginPath();
+            c.ellipse(-55, yOff, 3, 1.5, 0, 0, Math.PI * 2);
+            c.ellipse(-64, yOff, 2.2, 1.1, 0, 0, Math.PI * 2);
+            c.fill();
+        }
+
+        // Сопла двигунів
+        c.fillStyle = '#1e293b';
+        c.strokeStyle = '#64748b';
+        c.lineWidth = 0.8;
+        c.fillRect(-50, -3, 12, 13);
+        c.strokeRect(-50, -3, 12, 13);
+
+        // Дальній кіль
+        c.fillStyle = '#1e3a8a';
+        c.beginPath();
+        c.moveTo(-27, -5);
+        c.lineTo(-45, -29);
+        c.lineTo(-23, -29);
+        c.lineTo(-10, -5);
+        c.closePath();
+        c.fill();
+
+        // Основний планер СУ-27
+        const bodyGrad = c.createLinearGradient(0, -14, 0, 14);
+        bodyGrad.addColorStop(0, '#7dd3fc');
+        bodyGrad.addColorStop(0.45, '#3b82f6');
+        bodyGrad.addColorStop(0.85, '#1d4ed8');
+        bodyGrad.addColorStop(1, '#93c5fd');
+
+        c.fillStyle = bodyGrad;
+        c.beginPath();
+        c.moveTo(68, 4);
+        c.quadraticCurveTo(42, -5, 18, -9);
+        c.lineTo(-38, -6);
+        c.lineTo(-44, 10);
+        c.lineTo(16, 12);
+        c.quadraticCurveTo(46, 10, 68, 4);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = 0.9;
+        c.stroke();
+
+        // Носовий радіопрозорий обтічник РЛС
+        c.fillStyle = '#cbd5e1';
+        c.beginPath();
+        c.moveTo(68, 4);
+        c.lineTo(48, 0.5);
+        c.lineTo(48, 7.5);
+        c.closePath();
+        c.fill();
+
+        // Піксельний цифровий камуфляж ПС ЗСУ
+        c.fillStyle = '#1e3a8a';
+        c.fillRect(-16, -4, 10, 5);
+        c.fillRect(3, -3, 12, 4);
+        c.fillStyle = '#cbd5e1';
+        c.fillRect(-26, -2, 9, 4);
+        c.fillRect(-3, 2, 11, 4);
+        c.fillStyle = '#60a5fa';
+        c.fillRect(18, -1, 9, 4);
+
+        // Повітрозабірник
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(14, 8);
+        c.lineTo(10, 14);
+        c.lineTo(-22, 13);
+        c.lineTo(-25, 8);
+        c.closePath();
+        c.fill();
+
+        // Ближній кіль з українським прапором
+        c.fillStyle = '#2563eb';
+        c.beginPath();
+        c.moveTo(-23, -5);
+        c.lineTo(-41, -31);
+        c.lineTo(-18, -31);
+        c.lineTo(-5, -5);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#93c5fd';
+        c.lineWidth = 0.8;
+        c.stroke();
+
+        c.fillStyle = '#0057b7';
+        c.fillRect(-34, -27, 12, 3.2);
+        c.fillStyle = '#ffd700';
+        c.fillRect(-34, -23.8, 12, 3.2);
+
+        // Крило та підвісна ракета Р-27 / Р-73
+        c.fillStyle = '#1d4ed8';
+        c.beginPath();
+        c.moveTo(12, 2);
+        c.lineTo(-24, 17);
+        c.lineTo(-32, 15);
+        c.lineTo(-9, 1);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = '#f8fafc';
+        c.fillRect(-14, 14, 22, 2.6);
+        c.fillStyle = '#ef4444';
+        c.fillRect(6, 14, 4, 2.6);
+
+        // Кокарда ПС ЗСУ
+        c.beginPath();
+        c.arc(-8, 6, 4.8, 0, Math.PI * 2);
+        c.fillStyle = '#0057b7';
+        c.fill();
+        c.beginPath();
+        c.arc(-8, 6, 2.4, 0, Math.PI * 2);
+        c.fillStyle = '#ffd700';
+        c.fill();
+
+        // Ліхтар кабіни та шолом пілота
+        const canopyGrad = c.createLinearGradient(14, -14, 38, -3);
+        canopyGrad.addColorStop(0, '#fef08a');
+        canopyGrad.addColorStop(0.45, '#0284c7');
+        canopyGrad.addColorStop(1, '#091526');
+        c.fillStyle = canopyGrad;
+        c.beginPath();
+        c.moveTo(12, -6);
+        c.quadraticCurveTo(25, -16, 41, -4);
+        c.lineTo(14, -4);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#e0f2fe';
+        c.lineWidth = 0.9;
+        c.stroke();
+
+        c.fillStyle = '#f8fafc';
+        c.beginPath();
+        c.arc(24, -7.5, 2.6, 0, Math.PI * 2);
+        c.fill();
+
+        // ПВД
+        c.strokeStyle = '#f1f5f9';
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.moveTo(68, 4);
+        c.lineTo(79, 4);
+        c.stroke();
+    }
+
+    function drawF16Model(c, animateFlame = true) {
+        const flameLen = animateFlame ? (34 + Math.random() * 17) : 34;
+
+        const flameGrad = c.createLinearGradient(-46, 2, -46 - flameLen, 2);
+        flameGrad.addColorStop(0, '#ffffff');
+        flameGrad.addColorStop(0.3, '#60a5fa');
+        flameGrad.addColorStop(0.7, '#f59e0b');
+        flameGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        c.fillStyle = flameGrad;
+        c.beginPath();
+        c.moveTo(-46, -2);
+        c.lineTo(-46 - flameLen, 2.5);
+        c.lineTo(-46, 8);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        c.beginPath();
+        c.ellipse(-53, 3, 3.2, 1.8, 0, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = '#1e293b';
+        c.fillRect(-48, -2, 10, 10);
+
+        // Кіль F-16 ПС ЗСУ
+        c.fillStyle = '#475569';
+        c.beginPath();
+        c.moveTo(-21, -4);
+        c.lineTo(-40, -32);
+        c.lineTo(-22, -32);
+        c.lineTo(-7, -4);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#cbd5e1';
+        c.lineWidth = 0.8;
+        c.stroke();
+
+        c.fillStyle = '#0057b7';
+        c.fillRect(-34, -27, 11.5, 3.2);
+        c.fillStyle = '#ffd700';
+        c.fillRect(-34, -23.8, 11.5, 3.2);
+
+        // Обтічний фюзеляж Have Glass V
+        const bodyGrad = c.createLinearGradient(0, -11, 0, 12);
+        bodyGrad.addColorStop(0, '#94a3b8');
+        bodyGrad.addColorStop(0.5, '#64748b');
+        bodyGrad.addColorStop(1, '#cbd5e1');
+
+        c.fillStyle = bodyGrad;
+        c.beginPath();
+        c.moveTo(66, 3);
+        c.quadraticCurveTo(38, -4, 14, -6);
+        c.lineTo(-39, -4);
+        c.lineTo(-39, 8);
+        c.lineTo(24, 9);
+        c.quadraticCurveTo(46, 7, 66, 3);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#1e293b';
+        c.lineWidth = 0.8;
+        c.stroke();
+
+        c.fillStyle = '#475569';
+        c.beginPath();
+        c.moveTo(66, 3);
+        c.lineTo(46, 0);
+        c.lineTo(46, 6.5);
+        c.closePath();
+        c.fill();
+
+        // Підфюзеляжний повітрозабірник
+        c.fillStyle = '#1e293b';
+        c.beginPath();
+        c.moveTo(25, 7);
+        c.lineTo(21, 15);
+        c.lineTo(-7, 14);
+        c.lineTo(-11, 7);
+        c.closePath();
+        c.fill();
+
+        // Крило та AIM-120 AMRAAM
+        c.fillStyle = '#475569';
+        c.beginPath();
+        c.moveTo(7, 2);
+        c.lineTo(-22, 16);
+        c.lineTo(-29, 14);
+        c.lineTo(-8, 1);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = '#f8fafc';
+        c.fillRect(-13, 14, 21, 2.5);
+        c.fillStyle = '#94a3b8';
+        c.fillRect(6, 14, 4, 2.5);
+
+        // Кокарда ПС ЗСУ
+        c.beginPath();
+        c.arc(-6, 4.5, 4.5, 0, Math.PI * 2);
+        c.fillStyle = '#0057b7';
+        c.fill();
+        c.beginPath();
+        c.arc(-6, 4.5, 2.2, 0, Math.PI * 2);
+        c.fillStyle = '#ffd700';
+        c.fill();
+
+        // Золотистий краплеподібний ліхтар кабіни F-16
+        const canopyGrad = c.createLinearGradient(12, -16, 38, -3);
+        canopyGrad.addColorStop(0, '#fde047');
+        canopyGrad.addColorStop(0.45, '#d97706');
+        canopyGrad.addColorStop(1, '#0f172a');
+        c.fillStyle = canopyGrad;
+        c.beginPath();
+        c.moveTo(10, -5);
+        c.quadraticCurveTo(25, -18, 43, -3);
+        c.lineTo(12, -3);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#fef9c3';
+        c.lineWidth = 0.9;
+        c.stroke();
+
+        c.fillStyle = '#f8fafc';
+        c.beginPath();
+        c.arc(24, -8, 2.7, 0, Math.PI * 2);
+        c.fill();
+
+        c.strokeStyle = '#f1f5f9';
+        c.lineWidth = 1.3;
+        c.beginPath();
+        c.moveTo(66, 3);
+        c.lineTo(77, 3);
+        c.stroke();
+    }
+
+    // ==================== ВІДМАЛЬОВКА СПРАВЖНІХ ДРОНІВ «ШАХЕД-136 / ГЕРАНЬ-2» ТА «ГЕРАНЬ-5» ====================
+    function renderEnemyDrones() {
+        const lockedTarget = getPrimaryLockedTarget();
+
+        for (const en of state.enemies) {
+            ctx.save();
+            ctx.translate(en.x, en.y);
+            if (en.dying) ctx.rotate(en.rollAngle);
+
+            const depthScale = state.view === '3d' ? en.depthZ : 1.0;
+            const mobileScale = W < 640 ? 0.95 : 1.08;
+            ctx.scale(depthScale * mobileScale, depthScale * mobileScale);
+
+            // Тактична рамка захоплення РЛС
+            const isLocked = (lockedTarget === en) || state.missiles.some(m => m.target === en);
+            if (!en.dying) {
+                ctx.strokeStyle = isLocked ? '#ef4444' : 'rgba(251, 191, 36, 0.65)';
+                ctx.lineWidth = isLocked ? 1.8 : 1.2;
+                ctx.strokeRect(-38, -24, 76, 48);
+
+                ctx.fillStyle = isLocked ? '#fca5a5' : '#fde68a';
+                ctx.font = 'bold 9.5px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(isLocked ? `[ ЗАХОПЛЕННЯ: ${en.label} ]` : en.label, 0, -29);
+
+                if (en.maxHp > 1) {
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                    ctx.fillRect(-20, 27, 40, 4);
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fillRect(-20, 27, 40 * (en.hp / en.maxHp), 4);
+                }
+            }
+
+            if (en.hitFlash > 0) {
+                ctx.filter = 'brightness(2.4)';
+            }
+
+            if (en.type === 'geran2') {
+                // Фотореалістичний силует «Шахед-136 / Герань-2»
+                // Тепловий вихлоп двигуна MD-550 позаду
+                const heatGrad = ctx.createRadialGradient(30, 0, 1, 35, 0, 12);
+                heatGrad.addColorStop(0, 'rgba(251, 146, 60, 0.75)');
+                heatGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+                ctx.fillStyle = heatGrad;
+                ctx.beginPath();
+                ctx.arc(33, 0, 11, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Трикутне дельта-крило з темним матовим композитним покриттям
+                const wingGrad = ctx.createLinearGradient(0, -19, 0, 19);
+                wingGrad.addColorStop(0, '#334155');
+                wingGrad.addColorStop(0.5, '#0f172a');
+                wingGrad.addColorStop(1, '#1e293b');
+
+                ctx.fillStyle = wingGrad;
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 1.1;
+                ctx.beginPath();
+                ctx.moveTo(-36, 0);
+                ctx.lineTo(25, -19);
+                ctx.lineTo(28, 0);
+                ctx.lineTo(25, 19);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Конструктивні шви та панелі на крилі Шахеда
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(-14, -7);
+                ctx.lineTo(24, -7);
+                ctx.moveTo(-14, 7);
+                ctx.lineTo(24, 7);
+                ctx.moveTo(6, -13);
+                ctx.lineTo(6, 13);
+                ctx.stroke();
+
+                // Циліндричний фюзеляж
+                ctx.fillStyle = '#090d16';
+                ctx.beginPath();
+                ctx.ellipse(-2, 0, 29, 5.8, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Бойова частина в носі
+                ctx.fillStyle = '#475569';
+                ctx.beginPath();
+                ctx.moveTo(-36, 0);
+                ctx.lineTo(-24, -3.8);
+                ctx.lineTo(-24, 3.8);
+                ctx.closePath();
+                ctx.fill();
+
+                // Вертикальні закінцівки крила (вінглети)
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 0.8;
+                ctx.fillRect(17, -21, 10, 5.5);
+                ctx.strokeRect(17, -21, 10, 5.5);
+                ctx.fillRect(17, 15.5, 10, 5.5);
+                ctx.strokeRect(17, 15.5, 10, 5.5);
+
+                // Штовхаючий дволопатевий гвинт у хвості
+                const propH = Math.abs(Math.sin(en.propSpin)) * 15 + 2;
+                ctx.strokeStyle = 'rgba(226, 232, 240, 0.88)';
+                ctx.lineWidth = 2.4;
+                ctx.beginPath();
+                ctx.moveTo(30, -propH);
+                ctx.lineTo(30, propH);
+                ctx.stroke();
+            } else {
+                // Реактивний «Герань-5»
+                const jetGrad = ctx.createLinearGradient(28, 0, 62, 0);
+                jetGrad.addColorStop(0, '#ffffff');
+                jetGrad.addColorStop(0.3, '#fb923c');
+                jetGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.fillStyle = jetGrad;
+                ctx.beginPath();
+                ctx.moveTo(28, -3.8);
+                ctx.lineTo(62, 0);
+                ctx.lineTo(28, 3.8);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#090d16';
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 1.2;
+
+                ctx.beginPath();
+                ctx.moveTo(-6, 0);
+                ctx.lineTo(18, -21);
+                ctx.lineTo(24, -21);
+                ctx.lineTo(12, 0);
+                ctx.lineTo(24, 21);
+                ctx.lineTo(18, 21);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(-38, 0);
+                ctx.quadraticCurveTo(-16, -7.8, 28, -4.8);
+                ctx.lineTo(28, 4.8);
+                ctx.quadraticCurveTo(-16, 7.8, -38, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Верхній повітрозабірник турбореактивного двигуна
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(6, -8, 12, 3.5);
+
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(-15, -2, 13, 4);
+            }
+
+            ctx.restore();
+        }
+    }
+
+    // ==================== ВІДМАЛЬОВКА РАКЕТ, СНАРЯДІВ, ОБСТРІЛУ, ВИБУХІВ ТА МІНІ-УЛАМКІВ ====================
+    function renderWeaponsAndDebris() {
+        // Дальні трасери ППО/обстрілу в небі
+        for (const fl of state.enemyFlak) {
+            ctx.save();
+            ctx.translate(fl.x, fl.y);
+            ctx.rotate(Math.atan2(fl.vy, fl.vx));
+            ctx.fillStyle = 'rgba(248, 113, 113, 0.72)';
+            ctx.fillRect(-16, -1.3, 22, 2.6);
+            ctx.restore();
+        }
+
+        // Самонавідні ракети
+        for (const m of state.missiles) {
+            for (let i = 0; i < m.smokeTrail.length; i++) {
+                const pt = m.smokeTrail[i];
+                const ratio = i / m.smokeTrail.length;
+                ctx.fillStyle = `rgba(248, 250, 252, ${ratio * 0.72})`;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, safeR(1.6 + (1 - ratio) * 4.0), 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.save();
+            ctx.translate(m.x, m.y);
+            ctx.rotate(Math.atan2(m.vy, m.vx));
+
+            ctx.fillStyle = '#fb923c';
+            ctx.beginPath();
+            ctx.moveTo(-10, -2.2);
+            ctx.lineTo(-25 - Math.random() * 6, 0);
+            ctx.lineTo(-10, 2.2);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(-10, -2, 21, 4);
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.moveTo(11, -2);
+            ctx.lineTo(16, 0);
+            ctx.lineTo(11, 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Трасуючі снаряди гармати
+        for (const tr of state.tracers) {
+            ctx.save();
+            ctx.translate(tr.x, tr.y);
+            ctx.rotate(Math.atan2(tr.vy, tr.vx));
+            const grad = ctx.createLinearGradient(-28, 0, 8, 0);
+            grad.addColorStop(0, 'rgba(251, 191, 36, 0)');
+            grad.addColorStop(1, '#fef08a');
+            ctx.fillStyle = grad;
+            ctx.fillRect(-28, -2, 36, 4);
+            ctx.restore();
+        }
+
+        // Вибухи, дим, спалахи та ударні хвилі
+        for (const pt of state.particles) {
+            if (pt.kind === 'shockwave') {
+                ctx.strokeStyle = `rgba(254, 240, 138, ${pt.alpha})`;
+                ctx.lineWidth = 3.2;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, safeR(pt.radius), 0, Math.PI * 2);
+                ctx.stroke();
+            } else if (pt.kind === 'flash') {
+                const rad = safeR(pt.radius);
+                const fGrad = ctx.createRadialGradient(pt.x, pt.y, 2, pt.x, pt.y, rad);
+                fGrad.addColorStop(0, `rgba(255, 255, 255, ${pt.alpha})`);
+                fGrad.addColorStop(0.5, `rgba(254, 240, 138, ${pt.alpha * 0.72})`);
+                fGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+                ctx.fillStyle = fGrad;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.save();
+                ctx.globalAlpha = pt.alpha;
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, safeR(pt.size), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Міні-уламки та іскри після збиття
+        for (const mb of state.miniDebris) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, mb.life / (mb.maxLife * 0.45)));
+            ctx.translate(mb.x, mb.y);
+            ctx.rotate(mb.rot);
+
+            if (mb.ember) {
+                ctx.fillStyle = mb.color;
+                ctx.beginPath();
+                ctx.arc(0, 0, safeR(mb.w * 0.55), 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = mb.color;
+                ctx.strokeStyle = '#f97316';
+                ctx.lineWidth = 0.7;
+                ctx.beginPath();
+                ctx.moveTo(-mb.w * 0.5, -mb.h * 0.4);
+                ctx.lineTo(mb.w * 0.5, -mb.h * 0.2);
+                ctx.lineTo(mb.w * 0.25, mb.h * 0.5);
+                ctx.lineTo(-mb.w * 0.45, mb.h * 0.35);
+                ctx.closePath();
+                ctx.fill();
+                if (mb.smoke) ctx.stroke();
+            }
+            ctx.restore();
+        }
+    }
+
+    // ==================== ГОЛОВНИЙ ЦИКЛ 60 FPS ====================
+    function loop(timestamp) {
+        if (!lastFrameTime) lastFrameTime = timestamp;
+        const dt = Math.min((timestamp - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = timestamp;
+
+        updateSimulation(dt);
+
+        ctx.save();
+        if (state.shake > 0.2) {
+            const sx = (Math.random() - 0.5) * state.shake;
+            const sy = (Math.random() - 0.5) * state.shake;
+            ctx.translate(sx, sy);
+        }
+
+        ctx.clearRect(-25, -25, W + 50, H + 50);
+        renderSkyWorld();
+
+        if (state.mode === 'playing' || state.mode === 'paused') {
+            renderPlayerJet();
+            renderEnemyDrones();
+            renderWeaponsAndDebris();
+        } else if (state.mode === 'start') {
+            const demoY = H * 0.18 + Math.sin(timestamp * 0.002) * 14;
+            ctx.save();
+            ctx.translate(W * 0.22, demoY);
+            ctx.scale(1.12, 1.12);
+            if (state.jet === 'su27') drawSu27Model(ctx, true);
+            else drawF16Model(ctx, true);
+            ctx.restore();
+        }
+
+        ctx.restore();
+        requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('load', () => {
+        renderMenuJetPreviews();
+        lastFrameTime = performance.now();
+        requestAnimationFrame(loop);
+    });
+})();
+</script>
+</body>
+</html>
