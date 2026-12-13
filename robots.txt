@@ -1,5 +1,13 @@
 User-agent: *
 Allow: /
 
+# ChatGPT Search: allow the search crawler to discover and cite public pages.
+User-agent: OAI-SearchBot
+Allow: /
+
+# Model-training crawler is separate from search; do not grant training access by default.
+User-agent: GPTBot
+Disallow: /
+
 Sitemap: https://dacukpavlo.github.io/sitemap.xml
 Sitemap: https://dacukpavlo.github.io/ppo/sitemap.xml
