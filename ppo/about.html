@@ -1,16 +1,124 @@
 <!doctype html>
-<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Про гру ППО: Захист неба — правила та опис</title>
-<meta name="description" content="Дізнайтеся про браузерну аркадну гру ППО: Захист неба, її правила, керування та призначення.">
-<meta name="robots" content="index,follow"><link rel="canonical" href="https://dacukpavlo.github.io/ppo/about.html">
-<style>body{margin:0;background:#071629;color:#edf5ff;font:17px/1.7 system-ui,sans-serif}main{max-width:850px;margin:40px auto;padding:0 22px}h1,h2{line-height:1.25}a{color:#8bc8ff}.panel{padding:18px;border:1px solid #31506e;border-radius:14px;background:#10243b}li{margin:8px 0}</style></head><body><main>
-<p><a href="./">← Повернутися до гри</a></p>
-<h1>ППО: Збиття дронів «Шахед» — Захист неба</h1>
-<p>Це безкоштовна браузерна аркадна гра-симулятор, створена для розваги. Гравець керує ігровим літаком, стежить за умовними цілями на екрані та набирає очки за проходження ігрових раундів.</p>
-<h2>Як грати</h2><ol><li>Відкрийте <a href="./">гру в браузері</a> на телефоні, планшеті або комп’ютері.</li><li>Ознайомтеся з підказками на стартовому екрані.</li><li>Використовуйте екранні кнопки або клавіатуру відповідно до підказок гри.</li><li>Набирайте очки, проходьте раунди та спробуйте покращити власний результат.</li></ol>
-<h2>Для кого ця гра</h2><p>Гра призначена для повнолітніх і неповнолітніх користувачів, яким подобаються аркадні ігри, авіаційна тематика та короткі ігрові сесії. Не потрібно встановлювати програму чи створювати обліковий запис.</p>
-<h2>Що означає тема гри</h2><p>Назва та візуальні образи відсилають до теми протиповітряної оборони України. Усі цілі, події, показники, результати та механіки в грі є умовними елементами вигаданого ігрового сценарію.</p>
-<div class="panel"><strong>Важливе застереження</strong><p>Це лише розважальна гра. Вона не є тренажером для реальної військової підготовки, не відображає реальні повітряні загрози, не надає інструкцій із застосування зброї та не замінює офіційні повідомлення. Для інформації про реальну небезпеку користуйтеся офіційними каналами державних служб.</p></div>
-<h2>Технічна інформація</h2><p>Гра запускається в сучасному веббраузері на комп’ютерах і мобільних пристроях. Для коректної роботи рекомендується актуальна версія браузера та стабільне підключення до інтернету під час першого завантаження.</p>
-<h2>Контакти та конфіденційність</h2><p>Питання щодо сайту можна надіслати через <a href="https://t.me/PavloDac1" rel="noopener noreferrer">Telegram автора</a>. Дивіться також <a href="./privacy.html">політику конфіденційності</a>.</p>
-<p><a href="./">Грати в ППО: Захист неба →</a></p></main></body></html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <title>ППО: Захист неба — як грати, керування та правила</title>
+  <meta name="description" content="Повний посібник до браузерної гри «ППО: Захист неба»: вибір СУ-27 або F-16, режими 2D і 3D, складність, автопілот, клавіші та правила гри.">
+  <link rel="canonical" href="https://dacukpavlo.github.io/ppo/about.html">
+  <link rel="alternate" hreflang="uk" href="https://dacukpavlo.github.io/ppo/about.html">
+  <link rel="alternate" hreflang="en" href="https://dacukpavlo.github.io/ppo/en.html">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="uk_UA">
+  <meta property="og:title" content="ППО: Захист неба — посібник до гри">
+  <meta property="og:description" content="Правила, режими, керування клавіатурою та сенсорним екраном у безкоштовній браузерній аркаді.">
+  <meta property="og:url" content="https://dacukpavlo.github.io/ppo/about.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "ППО: Збиття дронів «Шахед» — Захист неба",
+    "url": "https://dacukpavlo.github.io/ppo/",
+    "description": "Україномовна браузерна аркадна гра-симулятор із вигаданим сценарієм захисту неба.",
+    "inLanguage": "uk",
+    "genre": ["Arcade", "Simulation"],
+    "gamePlatform": ["Web browser", "Mobile browser", "Desktop browser"],
+    "applicationCategory": "Game"
+  }
+  </script>
+  <style>
+    :root{color-scheme:dark;--bg:#081425;--panel:#11243a;--border:#294461;--text:#eef6ff;--muted:#bfd0e1;--link:#8bc8ff}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0,#123353 0,transparent 42%),var(--bg);color:var(--text);font:17px/1.75 system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{border-bottom:1px solid var(--border);background:#071221;padding:13px 20px}nav,main,footer{max-width:920px;margin:auto}nav{display:flex;gap:18px;flex-wrap:wrap}a{color:var(--link);text-underline-offset:3px}main{padding:28px 22px 60px}h1{font-size:clamp(30px,5vw,46px);line-height:1.15;margin:12px 0 14px}h2{font-size:25px;line-height:1.25;margin:34px 0 10px}h3{font-size:19px;margin:22px 0 6px}.lead{font-size:19px;color:#dbeafe}.panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin:20px 0}.note{border-left:4px solid #f0c66e}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}th{color:#d8eaff}li{margin:7px 0;color:var(--muted)}p{color:var(--muted)}.cta{display:inline-block;background:#1765a5;color:white;text-decoration:none;padding:11px 17px;border-radius:10px;font-weight:700;margin:8px 0}footer{border-top:1px solid var(--border);padding:20px;color:var(--muted);font-size:14px}
+  </style>
+</head>
+<body>
+<header><nav aria-label="Навігація"><a href="./">Грати в ППО: Захист неба</a><a href="./privacy.html">Конфіденційність</a><a href="./en.html" lang="en">English</a></nav></header>
+<main>
+  <p><a href="./">← Повернутися до гри</a></p>
+  <h1>ППО: Збиття дронів «Шахед» — Захист неба</h1>
+  <p class="lead">Безкоштовна браузерна аркада українською мовою. Гра запускається на комп’ютері, планшеті або телефоні — встановлювати програму чи створювати обліковий запис не потрібно.</p>
+  <a class="cta" href="./">▶ Запустити гру</a>
+
+  <section>
+    <h2>Про гру</h2>
+    <p>«ППО: Захист неба» — авторський ігровий симулятор з умовними повітряними цілями, ігровими рівнями, рахунком і вибором режимів. Гравець обирає літак, тип огляду, спосіб керування та складність, а потім проходить аркадні хвилі. Результат залежить від перебігу конкретної ігрової сесії.</p>
+    <p>У грі можна обрати два ігрові образи літака — СУ-27 або F-16, перемикатися між класичним 2D та віртуальним 3D режимом огляду, грати вручну або ввімкнути автопілот. Також передбачено вибір рівня складності.</p>
+  </section>
+
+  <section>
+    <h2>Як почати грати</h2>
+    <ol>
+      <li>Відкрийте <a href="./">сторінку гри</a> та дочекайтеся стартового меню.</li>
+      <li>Виберіть СУ-27 або F-16.</li>
+      <li>Оберіть 3D або 2D режим огляду.</li>
+      <li>Виберіть ручне керування або автопілот.</li>
+      <li>Оберіть складність: легку, середню або складну.</li>
+      <li>Натисніть «Почати гру». За потреби увімкніть повноекранний режим або звук.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Керування на комп’ютері</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Клавіша</th><th>Дія</th></tr></thead>
+      <tbody>
+        <tr><td>Стрілка ↑ / W</td><td>Змінити висоту вгору; у ручному режимі перехоплює керування в автопілота.</td></tr>
+        <tr><td>Стрілка ↓ / S</td><td>Змінити висоту вниз; у ручному режимі перехоплює керування в автопілота.</td></tr>
+        <tr><td>Пробіл</td><td>Виконати постріл у грі.</td></tr>
+        <tr><td>E</td><td>Перемкнути обраний літак.</td></tr>
+        <tr><td>Q</td><td>Перемкнути тип ігрової зброї.</td></tr>
+        <tr><td>V</td><td>Перемкнути 2D / 3D огляд.</td></tr>
+        <tr><td>A</td><td>Увімкнути або вимкнути автопілот.</td></tr>
+        <tr><td>F</td><td>Увімкнути або вимкнути повноекранний режим.</td></tr>
+        <tr><td>P / Esc</td><td>Поставити гру на паузу або продовжити її.</td></tr>
+      </tbody>
+    </table></div>
+    <p>На сенсорному екрані використовуйте кнопки на екрані: керування висотою, кнопку вогню, перемикання літака та зброї, паузу, звук і повноекранний режим.</p>
+  </section>
+
+  <section>
+    <h2>Режими та складність</h2>
+    <h3>Режим огляду</h3>
+    <p>3D — віртуальний огляд із відчуттям глибини неба й землі. 2D — класичний вигляд ігрової сцени.</p>
+    <h3>Керування</h3>
+    <p>У ручному режимі гравець сам задає вертикальний маневр і стріляє. В автопілоті гра автоматизує частину ігрового керування. Натискання клавіш W, S або стрілок повертає ручне керування.</p>
+    <h3>Складність</h3>
+    <ul>
+      <li><strong>Легка:</strong> до 7 пропущених цілей, помірні хвилі.</li>
+      <li><strong>Середня:</strong> до 5 пропущених цілей, подвійні хвилі.</li>
+      <li><strong>Складна:</strong> до 3 пропущених цілей, швидкі маневри.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Очки та особистий рекорд</h2>
+    <p>Під час гри відображаються рахунок, кількість перехоплених і пропущених умовних цілей та номер рівня. Новий рівень відкривається після кожних десяти збитих ігрових цілей. Найкращий рахунок зберігається локально у сховищі браузера на пристрої, яким ви користуєтеся. Тому рекорд може не переноситися на інший телефон або комп’ютер.</p>
+  </section>
+
+  <section>
+    <h2>Часті запитання</h2>
+    <h3>Чи показує гра реальні повітряні загрози?</h3>
+    <p>Ні. Усі цілі, рівні, результати та події — частина вигаданого ігрового сценарію. Гра не отримує оперативних даних і не надсилає сповіщень про небезпеку.</p>
+    <h3>Чи потрібно щось встановлювати?</h3>
+    <p>Ні. Гра відкривається у сучасному веббраузері. Для повноекранного режиму може знадобитися дозвіл браузера.</p>
+    <h3>Чи можна грати на телефоні?</h3>
+    <p>Так. Для сенсорних пристроїв передбачено екранні кнопки. На комп’ютері додатково доступне керування клавіатурою.</p>
+    <h3>Чому мій рекорд не з’являється на іншому пристрої?</h3>
+    <p>Найкращий рахунок зберігається у локальному сховищі браузера. Це не хмарний профіль і не синхронізується між пристроями.</p>
+  </section>
+
+  <aside class="panel note">
+    <strong>Важливе застереження</strong>
+    <p>Це розважальна аркадна гра, а не реальний тренажер ППО, військова інструкція, офіційна система оповіщення чи джерело даних про повітряні загрози. Для рішень щодо безпеки користуйтеся офіційними повідомленнями державних служб.</p>
+  </aside>
+
+  <section>
+    <h2>Контакти та додаткова інформація</h2>
+    <p>Питання щодо сайту можна надіслати автору через <a href="https://t.me/PavloDac1" rel="noopener noreferrer">Telegram</a>. Також доступна <a href="./privacy.html">політика конфіденційності</a>.</p>
+  </section>
+</main>
+<footer>© 2026 · ППО: Захист неба · <a href="./">Грати</a> · <a href="./privacy.html">Конфіденційність</a></footer>
+</body>
+</html>
