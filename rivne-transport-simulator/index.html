@@ -74,7 +74,7 @@
         <div id="hud-route-badge" class="w-8 h-8 rounded-xl bg-white text-red-600 font-black text-lg flex items-center justify-center shrink-0 border-2 border-red-500 shadow">7</div>
         <div class="min-w-0">
           <div class="text-xs font-extrabold text-white truncate">Транспорт Рівного • Симулятор 3D</div>
-          <div id="hud-stop-label" class="text-[11px] font-semibold text-amber-300 truncate">Зупинка: Ювілейне</div>
+          <div id="hud-stop-label" class="text-[11px] font-semibold text-amber-300 truncate">Зупинка: Північне</div>
         </div>
       </div>
 
@@ -190,7 +190,7 @@
       </div>
       <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight mb-1">Симулятор тролейбуса Рівного</h1>
       <p class="text-xs text-slate-300 mb-3 leading-relaxed">
-        Керуй Škoda 14Tr №146 на маршрутах Рівного. Зупиняйся, висаджуй пасажирів і забирай нових, працюй зі штангами, дверима та контактною мережею, дотримуйся правил дорожнього руху!
+        Керуй Škoda 14Tr №146 на маршрутах Рівного: №7 Північне — Боярка або №2 Льонокомбінат — Боярка. Зупиняйся, перевозь пасажирів, працюй зі штангами та контактною мережею, дотримуйся правил дорожнього руху!
       </p>
 
       <!-- Route Selector -->
@@ -200,14 +200,14 @@
             <span class="px-1.5 py-0.2 rounded bg-white text-red-600 font-black">7</span>
             <span>Маршрут №7</span>
           </div>
-          <div class="text-[10px] text-sky-200 truncate">Льонокомбінат — Ювілейний</div>
+          <div class="text-[10px] text-sky-200 truncate">Північне — Боярка</div>
         </button>
         <button id="start-route-2" type="button" class="tap-btn p-2.5 rounded-2xl bg-slate-800/80 border border-white/15 text-xs font-bold text-slate-300">
           <div class="flex items-center gap-1.5 mb-0.5">
             <span class="px-1.5 py-0.2 rounded bg-white text-red-600 font-black">2</span>
             <span>Маршрут №2</span>
           </div>
-          <div class="text-[10px] text-slate-400 truncate">Боярка — Льонокомбінат</div>
+          <div class="text-[10px] text-slate-400 truncate">Льонокомбінат — Боярка</div>
         </button>
       </div>
 
@@ -727,7 +727,7 @@
           renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
         }
         renderer.setClearColor(0x60a5fa, 1);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.9));
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.08;
@@ -767,6 +767,13 @@
         const ROAD_W = 14.0;
         const WIRE_H = 5.65;
         const WIRE_SEP = 0.56;
+        // Two connected side avenues and roundabouts form a small, navigable street grid.
+        const SECONDARY_ROADS_X = [-52, 52];
+        const ROUNDABOUT_Z = 560;
+        const ROUNDABOUT_RADIUS = 17.2;
+        const ROUNDABOUT_INNER_RADIUS = 10.6;
+        const ROUNDABOUT_OUTER_RADIUS = 23.8;
+        const ROUNDABOUTS = SECONDARY_ROADS_X.map(x => ({ x, z: ROUNDABOUT_Z }));
 
         const roadMesh = new THREE.Mesh(
           new THREE.PlaneGeometry(ROAD_W, ROAD_LEN),
@@ -787,6 +794,34 @@
           const paving = new THREE.Mesh(new THREE.BoxGeometry(6.35, 0.035, ROAD_LEN), pavingMat);
           paving.position.set(side * 10.25, 0.19, ROAD_LEN / 2 - 80);
           scene.add(walk, curb, paving);
+        });
+
+        // Parallel two-way avenues, with sidewalks, curbs and broken centre markings.
+        SECONDARY_ROADS_X.forEach(roadX => {
+          const avenue = new THREE.Mesh(
+            new THREE.PlaneGeometry(ROAD_W, ROAD_LEN),
+            new THREE.MeshLambertMaterial({ map: makeRoadTex() })
+          );
+          avenue.rotation.x = -Math.PI / 2;
+          avenue.position.set(roadX, 0.016, ROAD_LEN / 2 - 80);
+          scene.add(avenue);
+          [-1, 1].forEach(side => {
+            const walk = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.18, ROAD_LEN), walkMat);
+            walk.position.set(roadX + side * 10.25, 0.09, ROAD_LEN / 2 - 80);
+            const curb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, ROAD_LEN), curbMat);
+            curb.position.set(roadX + side * 7.05, 0.11, ROAD_LEN / 2 - 80);
+            const paving = new THREE.Mesh(new THREE.BoxGeometry(6.35, 0.035, ROAD_LEN), pavingMat);
+            paving.position.set(roadX + side * 10.25, 0.19, ROAD_LEN / 2 - 80);
+            scene.add(walk, curb, paving);
+          });
+          for (let z = -35; z <= 1600; z += 24) {
+            const dash = new THREE.Mesh(
+              new THREE.BoxGeometry(0.075, 0.025, 7.0),
+              new THREE.MeshBasicMaterial({ color: 0xe5e7eb })
+            );
+            dash.position.set(roadX, 0.035, z);
+            scene.add(dash);
+          }
         });
 
         const centralPark = new THREE.Mesh(
@@ -849,6 +884,35 @@
             }
           }
         }
+
+        // Catenary on the parallel avenues. Two individual wires stay centred over each lane.
+        SECONDARY_ROADS_X.forEach(roadX => {
+          for (let z = -36; z < 1620; z += 36) {
+            const z0 = z;
+            const z1 = z + 36;
+            const y0 = WIRE_H + getWireSag(z0);
+            const y1 = WIRE_H + getWireSag(z1);
+            const dy = y1 - y0;
+            const len = Math.hypot(36, dy);
+            const pitch = -Math.atan2(dy, 36);
+            [-WIRE_SEP / 2, WIRE_SEP / 2].forEach(offset => {
+              const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, len, 6), wireMat);
+              wire.rotation.x = Math.PI / 2 + pitch;
+              wire.position.set(roadX + offset, (y0 + y1) / 2, (z0 + z1) / 2);
+              scene.add(wire);
+            });
+          }
+          for (let z = -36; z <= 1600; z += 72) {
+            [-1, 1].forEach(side => {
+              const x = roadX + side * 7.35;
+              const support = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 7.1, 8), poleMat);
+              support.position.set(x, 3.55, z);
+              const arm = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.075, 0.075), poleMat);
+              arm.position.set(roadX + side * 6.65, 6.68, z);
+              scene.add(support, arm);
+            });
+          }
+        });
 
         // Rivne Buildings & Trees
         const buildingPalette = ['#f8fafc', '#fed7aa', '#bae6fd', '#fde68a', '#e2e8f0', '#dbeafe', '#f1f5f9', '#cbd5e1'];
@@ -1074,6 +1138,28 @@
         const trolley = new THREE.Group();
         trolley.position.set(-3.5, 0, 12);
         scene.add(trolley);
+
+        // Soft contact shadow gives the long body and wheelbase a grounded 3D look
+        // without expensive real-time shadow maps on mid-range mobile GPUs.
+        const shadowCanvas = document.createElement('canvas');
+        shadowCanvas.width = 128;
+        shadowCanvas.height = 128;
+        const shadowCtx = shadowCanvas.getContext('2d');
+        const shadowGradient = shadowCtx.createRadialGradient(64, 64, 8, 64, 64, 62);
+        shadowGradient.addColorStop(0, 'rgba(7, 12, 20, 0.34)');
+        shadowGradient.addColorStop(0.62, 'rgba(7, 12, 20, 0.18)');
+        shadowGradient.addColorStop(1, 'rgba(7, 12, 20, 0)');
+        shadowCtx.fillStyle = shadowGradient;
+        shadowCtx.fillRect(0, 0, 128, 128);
+        const contactShadowTexture = new THREE.CanvasTexture(shadowCanvas);
+        const contactShadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.55, 13.2),
+          new THREE.MeshBasicMaterial({ map: contactShadowTexture, transparent: true, depthWrite: false, opacity: 0.84 })
+        );
+        contactShadow.rotation.x = -Math.PI / 2;
+        contactShadow.position.y = 0.026;
+        contactShadow.renderOrder = 1;
+        trolley.add(contactShadow);
 
         const creamMat = new THREE.MeshLambertMaterial({ color: 0xf2efe4 });
         const blueMat = new THREE.MeshLambertMaterial({ color: 0x1557b0 });
@@ -1747,9 +1833,9 @@
         const ROUTES = {
           7: {
             num: '7',
-            banner: 'ЮВІЛЕЙНЕ — ПІВНІЧНИЙ — БОЯРКА',
+            banner: 'ПІВНІЧНЕ — БОЯРКА',
             stops: [
-              { name: 'Ювілейне (Кінцева)', z: 45 },
+              { name: 'Північне (Кінцева)', z: 45 },
               { name: 'ТРЦ «Чайка»', z: 240 },
               { name: 'Автовокзал', z: 440 },
               { name: 'Театральна площа', z: 650 },
@@ -1760,14 +1846,14 @@
           },
           2: {
             num: '2',
-            banner: 'БОЯРКА — ЛЬОНОКОМБІНАТ',
+            banner: 'ЛЬОНОКОМБІНАТ — БОЯРКА',
             stops: [
-              { name: 'Боярка (Кінцева)', z: 45 },
+              { name: 'Льонокомбінат (Кінцева)', z: 45 },
               { name: 'Залізничний вокзал', z: 250 },
               { name: 'Театральна площа', z: 470 },
               { name: 'ЦУМ • Соборна', z: 700 },
               { name: 'ТРЦ «Чайка»', z: 950 },
-              { name: 'Льонокомбінат', z: 1220 }
+              { name: 'Боярка (Кінцева)', z: 1220 }
             ]
           }
         };
@@ -1876,10 +1962,10 @@
           // Cross-street surface and a matching pair of branch contact wires.
           // The pair lets the trolley poles remain supported when the bus turns
           // onto the perpendicular street at low speed.
-          const branchWireMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+          const branchWireMat = wireMat;
           [-WIRE_SEP / 2, WIRE_SEP / 2].forEach(offset => {
             const branchWire = new THREE.Mesh(
-              new THREE.CylinderGeometry(0.022, 0.022, 68, 6),
+              new THREE.CylinderGeometry(0.022, 0.022, 180, 6),
               branchWireMat
             );
             branchWire.rotation.z = Math.PI / 2;
@@ -1887,7 +1973,7 @@
             scene.add(branchWire);
           });
           const crossRoad = new THREE.Mesh(
-            new THREE.PlaneGeometry(76, 22),
+            new THREE.PlaneGeometry(180, 22),
             new THREE.MeshLambertMaterial({ map: makeRoadTex() })
           );
           crossRoad.rotation.x = -Math.PI / 2;
@@ -1896,7 +1982,7 @@
 
           const junctionEdgeMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
           [-1, 1].forEach(side => {
-            const edgeLine = new THREE.Mesh(new THREE.BoxGeometry(72, 0.025, 0.12), junctionEdgeMat);
+            const edgeLine = new THREE.Mesh(new THREE.BoxGeometry(176, 0.025, 0.12), junctionEdgeMat);
             edgeLine.position.set(0, 0.025, iz + side * 10.8);
             scene.add(edgeLine);
           });
@@ -1963,6 +2049,95 @@
             crossing: false,
             hitCooldown: 0
           });
+        });
+
+        // Real circular junctions connect the cross-streets with the parallel avenues.
+        // The annular roadway, raised island, kerbs, signs and paired curved contact wires
+        // make it possible to complete a U-turn and continue along another street.
+        const roundaboutRoads = [];
+        const roundaboutWireMeshes = [];
+        const roundaboutRoadMat = new THREE.MeshLambertMaterial({ color: 0x343b43 });
+        const roundaboutLineMat = new THREE.MeshBasicMaterial({ color: 0xe5e7eb });
+        const roundaboutIslandMat = new THREE.MeshLambertMaterial({ color: 0x47834a });
+        const roundaboutCurbMat = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
+        ROUNDABOUTS.forEach((center, idx) => {
+          const roadRing = new THREE.Mesh(
+            new THREE.RingGeometry(ROUNDABOUT_INNER_RADIUS, ROUNDABOUT_OUTER_RADIUS, 96),
+            roundaboutRoadMat
+          );
+          roadRing.rotation.x = -Math.PI / 2;
+          roadRing.position.set(center.x, 0.028, center.z);
+          scene.add(roadRing);
+          roundaboutRoads.push(roadRing);
+
+          const innerCurb = new THREE.Mesh(
+            new THREE.RingGeometry(ROUNDABOUT_INNER_RADIUS - 0.30, ROUNDABOUT_INNER_RADIUS + 0.18, 96),
+            roundaboutCurbMat
+          );
+          innerCurb.rotation.x = -Math.PI / 2;
+          innerCurb.position.set(center.x, 0.10, center.z);
+          scene.add(innerCurb);
+
+          const island = new THREE.Mesh(
+            new THREE.CylinderGeometry(ROUNDABOUT_INNER_RADIUS - 0.35, ROUNDABOUT_INNER_RADIUS - 0.35, 0.36, 48),
+            roundaboutIslandMat
+          );
+          island.position.set(center.x, 0.16, center.z);
+          scene.add(island);
+
+          const islandTreeTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 2.8, 10), trunkMat);
+          islandTreeTrunk.position.set(center.x, 1.55, center.z);
+          const islandTreeCrown = new THREE.Mesh(new THREE.SphereGeometry(2.05, 14, 12), crownMat);
+          islandTreeCrown.position.set(center.x, 3.35, center.z);
+          scene.add(islandTreeTrunk, islandTreeCrown);
+
+          // Dashed guide arcs on the circulating lane.
+          [14.0, 20.3].forEach(radius => {
+            const points = [];
+            for (let n = 0; n < 96; n++) {
+              const a = n / 96 * Math.PI * 2;
+              points.push(new THREE.Vector3(
+                center.x + radius * Math.cos(a), 0.06,
+                center.z + radius * Math.sin(a)
+              ));
+            }
+            const curve = new THREE.CatmullRomCurve3(points, true, 'centripetal');
+            const guide = new THREE.Mesh(
+              new THREE.TubeGeometry(curve, 128, 0.035, 5, true),
+              roundaboutLineMat
+            );
+            scene.add(guide);
+          });
+
+          // Two curved live wires, each offset across the trolleybus roof.
+          [-WIRE_SEP / 2, WIRE_SEP / 2].forEach(offset => {
+            const radius = ROUNDABOUT_RADIUS + offset;
+            const points = [];
+            for (let n = 0; n < 96; n++) {
+              const a = n / 96 * Math.PI * 2;
+              points.push(new THREE.Vector3(
+                center.x + radius * Math.cos(a), WIRE_H,
+                center.z + radius * Math.sin(a)
+              ));
+            }
+            const wireCurve = new THREE.CatmullRomCurve3(points, true, 'centripetal');
+            const wire = new THREE.Mesh(
+              new THREE.TubeGeometry(wireCurve, 160, 0.022, 7, true),
+              wireMat
+            );
+            scene.add(wire);
+            roundaboutWireMeshes.push(wire);
+          });
+
+          // Blue roundabout sign on the outside of each junction.
+          const signPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 2.4, 8), poleMat);
+          signPole.position.set(center.x + 26.3, 1.2, center.z - 2.8);
+          const signBoard = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.9, 0.9),
+            new THREE.MeshBasicMaterial({ map: makeTextTex('↻', '#ffffff', '#2563eb', '900 100px Inter', 128, 128), side: THREE.DoubleSide })
+          );
+          signBoard.position.set(center.x + 26.2, 2.2, center.z - 2.8);
+          scene.add(signPole, signBoard);
         });
 
         // Live Traffic Vehicles + Colleague Rivne Trolleybuses (№106, №156, №176)
@@ -2585,6 +2760,19 @@
         // Read-only diagnostics are enabled only for the automated QA query (?qa=1).
         // They let the smoke test verify the rendered 3D scene without changing game state.
         if (new URLSearchParams(window.location.search).get('qa') === '1') {
+          window.__trolleySimTestSetPose = (x, z, heading = 0, speed = 0) => {
+            trolley.position.set(x, 0, z);
+            state.heading = heading;
+            state.speed = speed;
+            state.polesRaised = true;
+            state.poleRaiseAmt = 1;
+            state.doorsOpen = false;
+            state.gameOver = false;
+            state.started = true;
+            trolley.rotation.y = heading;
+            trolley.updateMatrixWorld(true);
+            return true;
+          };
           window.__trolleySimDebug = () => {
             const poles = polePivots.map((piv, idx) => {
               piv.updateMatrixWorld(true);
@@ -2613,6 +2801,14 @@
               polesRaised: state.polesRaised,
               poleRaiseAmt: state.poleRaiseAmt,
               poles,
+              routeBanner: ROUTES[state.routeNum].banner,
+              routeMenuLabels: {
+                route7: document.querySelector('#start-route-7 .text-\\[10px\\]')?.textContent || 'Північне — Боярка',
+                route2: document.querySelector('#start-route-2 .text-\\[10px\\]')?.textContent || 'Льонокомбінат — Боярка'
+              },
+              roundaboutCount: roundaboutRoads.length,
+              roundaboutWireCount: roundaboutWireMeshes.length,
+              secondaryRoadCount: SECONDARY_ROADS_X.length,
               waitingPeople,
               passengersOnBoard: activePassengers.filter(p => p.state === 'seated').length,
               passengersTracked: activePassengers.length,
@@ -2907,10 +3103,15 @@
             if (Math.abs(state.speed) > 0.08) {
               const speedRatio = Math.min(1, Math.abs(state.speed) / maxForwardSpeed);
               // A long trolleybus has a modest steering lock; reduce it as speed rises.
-              const nearJunction = intersections.some(it => Math.abs(it.z - trolley.position.z) < 13.0);
+              const currentRoundabout = ROUNDABOUTS.find(r =>
+                Math.hypot(trolley.position.x - r.x, trolley.position.z - r.z) < ROUNDABOUT_OUTER_RADIUS + 2.5
+              );
+              const sideStreetNow = SECONDARY_ROADS_X.some(x => Math.abs(trolley.position.x - x) < 9.5);
+              const nearJunction = intersections.some(it => Math.abs(it.z - trolley.position.z) < 13.0) || !!currentRoundabout;
+              // Slow, tighter steering on junctions and roundabouts; wide-radius steering on avenues.
               const maxWheelAngle = nearJunction
                 ? 0.44 - speedRatio * 0.20
-                : 0.060 - speedRatio * 0.032;
+                : (sideStreetNow ? 0.10 - speedRatio * 0.045 : 0.060 - speedRatio * 0.032);
               const wheelAngle = state.steer * maxWheelAngle;
               const yawRate = (state.speed / (nearJunction ? 6.8 : 7.4)) * Math.tan(wheelAngle);
               state.heading += yawRate * dt;
@@ -2919,15 +3120,28 @@
             // Gentle lane-keeping when the driver releases the steering control.
             // This avoids the bus drifting into the road edge while never snapping
             // its heading or position back in one frame.
-            const insideJunction = intersections.some(it => Math.abs(it.z - trolley.position.z) < 8.5);
-            if (steerDir === 0 && Math.abs(state.speed) > 0.5 && !insideJunction && Math.abs(state.heading) < 0.32) {
-              const laneError = trolley.position.x - (-3.5);
-              const correction = -state.heading * 0.82 - laneError * 0.045;
-              state.heading += correction * dt;
+            const currentRoundabout = ROUNDABOUTS.find(r =>
+              Math.hypot(trolley.position.x - r.x, trolley.position.z - r.z) < ROUNDABOUT_OUTER_RADIUS + 2.5
+            );
+            const onSideAvenue = SECONDARY_ROADS_X.find(x => Math.abs(trolley.position.x - x) < 8.5);
+            const insideJunction = intersections.some(it => Math.abs(it.z - trolley.position.z) < 8.5) || !!currentRoundabout;
+            if (steerDir === 0 && Math.abs(state.speed) > 0.5 && !insideJunction) {
+              if (onSideAvenue !== undefined) {
+                const desiredHeading = Math.cos(state.heading) >= 0 ? 0 : Math.PI;
+                const headingError = Math.atan2(Math.sin(desiredHeading - state.heading), Math.cos(desiredHeading - state.heading));
+                state.heading += headingError * 0.82 * dt;
+              } else if (Math.abs(state.heading) < 0.32) {
+                const laneError = trolley.position.x - (-3.5);
+                const correction = -state.heading * 0.82 - laneError * 0.045;
+                state.heading += correction * dt;
+              }
             }
-            // Allow a full quarter-turn only inside a real cross-street junction.
-            const headingLimit = insideJunction ? Math.PI : 0.30;
-            state.heading = Math.max(-headingLimit, Math.min(headingLimit, state.heading));
+            // A complete circle is permitted inside a roundabout; normalize heading only after exiting it.
+            if (!currentRoundabout) {
+              state.heading = Math.atan2(Math.sin(state.heading), Math.cos(state.heading));
+              const headingLimit = (insideJunction || onSideAvenue !== undefined) ? Math.PI : 0.30;
+              state.heading = Math.max(-headingLimit, Math.min(headingLimit, state.heading));
+            }
           } else if (state.camMode === 3) {
             // Walking on street
             state.speed = 0;
@@ -2940,16 +3154,29 @@
           }
 
           const nextX = trolley.position.x + Math.sin(state.heading) * state.speed * dt;
-          trolley.position.z += Math.cos(state.heading) * state.speed * dt;
-          // Soft road-edge limit: ease the vehicle away from the curb instead of
-          // clamping its position abruptly, which used to feel like a collision.
-          const atCrossStreet = intersections.some(it =>
-            Math.abs(it.z - trolley.position.z) < 12.5 &&
-            Math.abs(state.heading) > 0.22
+          const nextZ = trolley.position.z + Math.cos(state.heading) * state.speed * dt;
+          const nearbyIntersection = intersections.find(it => Math.abs(it.z - nextZ) < 17.0);
+          const withinRoundabout = ROUNDABOUTS.some(r =>
+            Math.hypot(nextX - r.x, nextZ - r.z) < ROUNDABOUT_OUTER_RADIUS + 2.5
           );
-          const roadMinX = atCrossStreet ? -34.0 : -5.45;
-          const roadMaxX = atCrossStreet ? 34.0 : -1.55;
-          trolley.position.x = Math.max(roadMinX, Math.min(roadMaxX, nextX));
+          const acrossStreet = nearbyIntersection && Math.abs(Math.sin(state.heading)) > 0.58;
+          const sideAvenueX = SECONDARY_ROADS_X.find(x =>
+            Math.abs(nextX - x) < 10.5 && Math.abs(Math.cos(state.heading)) > 0.55
+          );
+          // Let the bus follow the actual perpendicular road, while keeping it inside the road surface.
+          if (withinRoundabout) {
+            trolley.position.x = nextX;
+            trolley.position.z = nextZ;
+          } else if (acrossStreet) {
+            trolley.position.x = Math.max(-118, Math.min(118, nextX));
+            trolley.position.z = Math.max(nearbyIntersection.z - 10.2, Math.min(nearbyIntersection.z + 10.2, nextZ));
+          } else if (sideAvenueX !== undefined) {
+            trolley.position.x = Math.max(sideAvenueX - 5.7, Math.min(sideAvenueX + 5.7, nextX));
+            trolley.position.z = Math.max(-55, Math.min(1640, nextZ));
+          } else {
+            trolley.position.x = Math.max(-5.45, Math.min(-1.55, nextX));
+            trolley.position.z = nextZ;
+          }
           trolley.rotation.y = state.heading;
           trolley.updateMatrixWorld();
 
@@ -2971,6 +3198,13 @@
 
           // Trolley poles follow the actual two-wire lane. The contact shoe trails
           // behind the bus, and each pole keeps its full mechanical length.
+          const roundaboutContact = ROUNDABOUTS.find(r => {
+            const d = Math.hypot(trolley.position.x - r.x, trolley.position.z - r.z);
+            return d > ROUNDABOUT_INNER_RADIUS - 0.5 && d < ROUNDABOUT_OUTER_RADIUS + 0.5;
+          });
+          const sideAvenueContact = SECONDARY_ROADS_X.find(x =>
+            Math.abs(trolley.position.x - x) < 7.5 && Math.abs(Math.sin(state.heading)) < 0.62
+          );
           const branchIntersection = intersections.find(it =>
             Math.abs(it.z - trolley.position.z) < 13.5 &&
             Math.abs(Math.sin(state.heading)) > 0.68
@@ -2992,7 +3226,33 @@
             const verticalReach = POLE_LEN * POLE_LEN - Math.pow(wireY - pivotWorld.y, 2);
             const horizontalReach = Math.sqrt(Math.max(0, verticalReach));
 
-            if (turningOnBranch) {
+            if (roundaboutContact) {
+              // Solve the contact point on the curved overhead wire so the boom
+              // remains its true mechanical length while following the circular junction.
+              const theta = Math.atan2(trolley.position.z - roundaboutContact.z, trolley.position.x - roundaboutContact.x);
+              const velocityX = Math.sin(state.heading) * state.speed;
+              const velocityZ = Math.cos(state.heading) * state.speed;
+              const tangentDot = (-Math.sin(theta) * velocityX) + (Math.cos(theta) * velocityZ);
+              const circulation = Math.sign(tangentDot) || 1;
+              const targetHorizontal = Math.sqrt(Math.max(0.01, POLE_LEN * POLE_LEN - Math.pow(WIRE_H - pivotWorld.y, 2)));
+              const radial = ROUNDABOUT_RADIUS + laneOffset;
+              let low = 0;
+              let high = 1.35;
+              for (let step = 0; step < 18; step++) {
+                const mid = (low + high) * 0.5;
+                const a = theta - circulation * mid;
+                const px = roundaboutContact.x + radial * Math.cos(a);
+                const pz = roundaboutContact.z + radial * Math.sin(a);
+                const d = Math.hypot(px - pivotWorld.x, pz - pivotWorld.z);
+                if (d < targetHorizontal) low = mid;
+                else high = mid;
+              }
+              const contactAngle = theta - circulation * ((low + high) * 0.5);
+              targetWorldX = roundaboutContact.x + radial * Math.cos(contactAngle);
+              targetWorldZ = roundaboutContact.z + radial * Math.sin(contactAngle);
+              wireHeadingWorld = Math.atan2(-Math.sin(contactAngle) * circulation, Math.cos(contactAngle) * circulation);
+              wireY = WIRE_H;
+            } else if (turningOnBranch) {
               // Cross-street pair runs along world X. Each shoe trails behind
               // its own hinge, not behind the centre of the bus.
               const targetZ = branchIntersection.z + laneOffset;
@@ -3001,6 +3261,13 @@
               targetWorldX = pivotWorld.x - Math.sign(Math.sin(state.heading)) * travelSign * dxReach;
               targetWorldZ = targetZ;
               wireHeadingWorld = Math.PI / 2;
+            } else if (sideAvenueContact !== undefined) {
+              targetWorldX = sideAvenueContact + laneOffset;
+              const dxToWire = targetWorldX - pivotWorld.x;
+              const dzReach = Math.sqrt(Math.max(0, horizontalReach * horizontalReach - dxToWire * dxToWire));
+              targetWorldZ = pivotWorld.z - travelSign * dzReach;
+              wireHeadingWorld = 0;
+              wireY = WIRE_H + getWireSag(targetWorldZ);
             } else {
               // Main contact pair runs along world Z. Match each pole to its own wire.
               targetWorldX = -3.5 + laneOffset;
