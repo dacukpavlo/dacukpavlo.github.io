@@ -2764,6 +2764,7 @@
             trolley.position.set(x, 0, z);
             state.heading = heading;
             state.speed = speed;
+            window.__trolleySimQaSpeedLock = speed;
             state.polesRaised = true;
             state.poleRaiseAmt = 1;
             state.doorsOpen = false;
@@ -2802,6 +2803,10 @@
               poleRaiseAmt: state.poleRaiseAmt,
               poles,
               routeBanner: ROUTES[state.routeNum].banner,
+              routeOptions: { 7: ROUTES[7].banner, 2: ROUTES[2].banner },
+              roundaboutActive: ROUNDABOUTS.some(r =>
+                Math.hypot(trolley.position.x - r.x, trolley.position.z - r.z) < ROUNDABOUT_OUTER_RADIUS + 2.5
+              ),
               routeMenuLabels: {
                 route7: document.querySelector('#start-route-7 .text-\\[10px\\]')?.textContent || 'Північне — Боярка',
                 route2: document.querySelector('#start-route-2 .text-\\[10px\\]')?.textContent || 'Льонокомбінат — Боярка'
@@ -3082,6 +3087,11 @@
               state.speed = Math.max(0, state.speed - 3.0 * dt);
             }
             state.speed = Math.max(-2.2, Math.min(maxForwardSpeed, state.speed));
+            // A deterministic speed lock is available only to the automated QA page.
+            if (new URLSearchParams(window.location.search).get('qa') === '1' &&
+                Number.isFinite(window.__trolleySimQaSpeedLock)) {
+              state.speed = Math.max(-2.2, Math.min(maxForwardSpeed, window.__trolleySimQaSpeedLock));
+            }
 
             // The trolleybus faces +Z. Positive yaw moves its nose toward +X,
             // which is the RIGHT side of the driver's forward view. Keep this
@@ -3200,7 +3210,7 @@
           // behind the bus, and each pole keeps its full mechanical length.
           const roundaboutContact = ROUNDABOUTS.find(r => {
             const d = Math.hypot(trolley.position.x - r.x, trolley.position.z - r.z);
-            return d > ROUNDABOUT_INNER_RADIUS - 0.5 && d < ROUNDABOUT_OUTER_RADIUS + 0.5;
+            return d > ROUNDABOUT_RADIUS - 2.6 && d < ROUNDABOUT_RADIUS + 2.8;
           });
           const sideAvenueContact = SECONDARY_ROADS_X.find(x =>
             Math.abs(trolley.position.x - x) < 7.5 && Math.abs(Math.sin(state.heading)) < 0.62
@@ -3842,7 +3852,7 @@
   <!-- Vector trolleybus / spotter mode -->
   <div id="vector-modal" class="hidden fixed inset-0 z-[60] flex flex-col gap-2 p-3 bg-slate-950/95 backdrop-blur-md">
     <div class="glass-hud rounded-2xl p-3 flex items-center justify-between gap-2">
-      <div class="min-w-0"><div id="vec-header-title" class="font-black text-sm">Векторна анімація: Škoda 14Tr №146</div><div class="text-[10px] text-sky-300">Ювілейне — Північний — Боярка • Спотери Рівного</div></div>
+      <div class="min-w-0"><div id="vec-header-title" class="font-black text-sm">Векторна анімація: Škoda 14Tr №146</div><div class="text-[10px] text-sky-300">Північне — Боярка • Льонокомбінат — Боярка • Спотери Рівного</div></div>
       <div class="flex gap-1 items-center">
         <button data-vbus="146" class="vec-bus-btn tap-btn px-2 py-1 rounded-lg bg-blue-600 text-xs font-black">146</button>
         <button data-vbus="106" class="vec-bus-btn tap-btn px-2 py-1 rounded-lg bg-slate-800 text-xs font-black">106</button>
