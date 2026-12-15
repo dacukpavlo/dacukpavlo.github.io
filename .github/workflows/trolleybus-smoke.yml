@@ -27,6 +27,11 @@ jobs:
       - name: Install Playwright and Chromium
         run: |
           npm install --prefix /tmp/trolleybus-qa playwright
+          # The hosted image may contain a temporarily unavailable Microsoft apt feed.
+          # It is unrelated to Chromium, so remove only that feed before Playwright installs OS dependencies.
+          for source in $(sudo grep -rl "packages.microsoft.com" /etc/apt/sources.list.d /etc/apt/sources.list 2>/dev/null || true); do
+            sudo rm -f "$source"
+          done
           /tmp/trolleybus-qa/node_modules/.bin/playwright install --with-deps chromium
 
       - name: Start local web server
