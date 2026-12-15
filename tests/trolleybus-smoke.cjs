@@ -117,6 +117,11 @@ async function main() {
       poles: lowered.poles
     };
 
+    // Inspect the actual folded poles from the exterior rear three-quarter view.
+    await page.locator('.cam-btn[data-cam="2"]').click();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: 'artifacts/trolleybus-poles-folded-exterior.png' });
+
     await page.locator('#btn-poles').click();
     await page.waitForTimeout(2600);
     const raised = await page.evaluate(() => window.__trolleySimDebug());
@@ -133,7 +138,7 @@ async function main() {
       poles: raised.poles
     };
 
-    await page.screenshot({ path: 'artifacts/trolleybus-after-pole-test.png' });
+    await page.screenshot({ path: 'artifacts/trolleybus-poles-raised-exterior.png' });
     await page.waitForTimeout(650);
     const peopleAfter = await page.evaluate(() => window.__trolleySimDebug());
     assert(Number.isFinite(peopleAfter.pedestrianLegAngle), 'Pedestrian animation state should remain valid');
