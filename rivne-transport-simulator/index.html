@@ -776,14 +776,17 @@
         roadMesh.position.set(0, 0, ROAD_LEN / 2 - 80);
         scene.add(roadMesh);
 
-        const walkMat = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
-        const curbMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+        const walkMat = new THREE.MeshLambertMaterial({ color: 0xb8c5d2 });
+        const curbMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+        const pavingMat = new THREE.MeshLambertMaterial({ color: 0xd7e0e8 });
         [-1, 1].forEach(side => {
           const walk = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.18, ROAD_LEN), walkMat);
           walk.position.set(side * 10.25, 0.09, ROAD_LEN / 2 - 80);
           const curb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, ROAD_LEN), curbMat);
           curb.position.set(side * 7.05, 0.11, ROAD_LEN / 2 - 80);
-          scene.add(walk, curb);
+          const paving = new THREE.Mesh(new THREE.BoxGeometry(6.35, 0.035, ROAD_LEN), pavingMat);
+          paving.position.set(side * 10.25, 0.19, ROAD_LEN / 2 - 80);
+          scene.add(walk, curb, paving);
         });
 
         const centralPark = new THREE.Mesh(
@@ -848,7 +851,7 @@
         }
 
         // Rivne Buildings & Trees
-        const buildingPalette = ['#f8fafc', '#fed7aa', '#bae6fd', '#fde68a', '#e2e8f0'];
+        const buildingPalette = ['#f8fafc', '#fed7aa', '#bae6fd', '#fde68a', '#e2e8f0', '#dbeafe', '#f1f5f9', '#cbd5e1'];
         const buildingMaterialsDay = buildingPalette.map(col => new THREE.MeshLambertMaterial({ map: makeBuildingTex(col, false) }));
         const buildingMaterialsNight = buildingPalette.map(col => new THREE.MeshLambertMaterial({ map: makeBuildingTex('#1e293b', true) }));
         const cityBuildings = [];
@@ -867,6 +870,38 @@
             bMesh.position.set(side * 18.2, bH / 2, z);
             scene.add(bMesh);
             cityBuildings.push({ mesh: bMesh, matIdx });
+
+            // Modern street-facing facade: roof cornice, recessed entrance,
+            // alternating balconies and metal balcony rails.
+            const facadeX = side * 13.92;
+            const cornice = new THREE.Mesh(
+              new THREE.BoxGeometry(0.22, 0.32, 18.25),
+              new THREE.MeshLambertMaterial({ color: 0x64748b })
+            );
+            cornice.position.set(facadeX, bH - 0.18, z);
+            scene.add(cornice);
+            for (let floor = 1; floor <= Math.min(4, Math.floor((bH - 3) / 3.1)); floor++) {
+              for (let bay = 0; bay < 3; bay++) {
+                if ((bay + floor + sIdx) % 2 === 0) continue;
+                const bz = z - 5.2 + bay * 5.2;
+                const balcony = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.95, 0.13, 1.85),
+                  new THREE.MeshLambertMaterial({ color: 0xcbd5e1 })
+                );
+                balcony.position.set(side * 13.38, floor * 3.05 + 0.72, bz);
+                const rail = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.055, 0.62, 1.78),
+                  new THREE.MeshLambertMaterial({ color: 0x475569 })
+                );
+                rail.position.set(side * 12.94, floor * 3.05 + 1.05, bz);
+                const railTop = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.07, 0.055, 1.86),
+                  new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })
+                );
+                railTop.position.set(side * 12.94, floor * 3.37, bz);
+                scene.add(balcony, rail, railTop);
+              }
+            }
 
             // Street-facing shopfronts break up the repeating block pattern:
             // dark entrance glazing and a compact local-business sign band.
@@ -940,8 +975,17 @@
 
           const headGroup = new THREE.Group();
           headGroup.position.set(0, 1.50, 0);
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), skinMat);
-          headGroup.add(head);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), skinMat);
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.12, 8), skinMat);
+          neck.position.y = -0.16;
+          const eyeMat = new THREE.MeshBasicMaterial({ color: 0x172033 });
+          const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), eyeMat);
+          const eyeR = eyeL.clone();
+          eyeL.position.set(0.052, 0.015, 0.132);
+          eyeR.position.set(-0.052, 0.015, 0.132);
+          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), skinMat);
+          nose.position.set(0, -0.025, 0.145);
+          headGroup.add(head, neck, eyeL, eyeR, nose);
 
           if (hasBeard) {
             const beard = new THREE.Mesh(
@@ -963,15 +1007,19 @@
 
           const lArmPiv = new THREE.Group();
           lArmPiv.position.set(0.26, 1.28, 0);
-          const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.52, 0.11), shirtMat);
+          const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.52, 0.12), shirtMat);
           lArm.position.set(0, -0.22, 0);
-          lArmPiv.add(lArm);
+          const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), skinMat);
+          lHand.position.set(0, -0.49, 0.015);
+          lArmPiv.add(lArm, lHand);
 
           const rArmPiv = new THREE.Group();
           rArmPiv.position.set(-0.26, 1.28, 0);
-          const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.52, 0.11), shirtMat);
+          const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.52, 0.12), shirtMat);
           rArm.position.set(0, -0.22, 0);
-          rArmPiv.add(rArm);
+          const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), skinMat);
+          rHand.position.set(0, -0.49, 0.015);
+          rArmPiv.add(rArm, rHand);
 
           g.add(legL, legR, torso, headGroup, lArmPiv, rArmPiv);
           g.userData = { legL, legR, headGroup, lArmPiv, rArmPiv };
@@ -1506,6 +1554,7 @@
         const POLE_LEN = 6.85;
         const polePivots = [];
         const poleShoeMeshes = [];
+        const poleShaftMeshes = [];
         const retrieverRopes = [];
 
         [-WIRE_SEP / 2, WIRE_SEP / 2].forEach((px, idx) => {
@@ -1533,6 +1582,7 @@
           trolley.add(piv);
           polePivots.push(piv);
           poleShoeMeshes.push(shoe);
+          poleShaftMeshes.push(shaft);
 
           // Retriever rope connecting pole tip to rear red retriever drum
           const ropeGeo = new THREE.BufferGeometry().setFromPoints([
@@ -2677,9 +2727,10 @@
             }
             state.speed = Math.max(-2.2, Math.min(maxForwardSpeed, state.speed));
 
-            // Positive heading rotates the bus toward +X. Left input must therefore
-            // create negative heading; this keeps the model and its path aligned.
-            const steerDir = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
+            // Screen controls are mapped to the driver's view: RIGHT must move the
+            // nose to the right on screen, LEFT to the left. The world camera follows
+            // the bus from behind, so the yaw sign is inverted relative to old input.
+            const steerDir = (controls.left ? 1 : 0) - (controls.right ? 1 : 0);
             if (steerDir !== 0) {
               state.autoTurnSignal = steerDir;
               state.autoTurnSignalTimer = 2.4;
@@ -2764,7 +2815,7 @@
           );
           const lateralOffsetFromRightWire = Math.abs(trolley.position.x - (-3.5));
           if (state.polesRaised && !turningOnBranch &&
-              (lateralOffsetFromRightWire > 2.05 || Math.abs(state.heading) > 0.48) &&
+              lateralOffsetFromRightWire > 3.8 &&
               Math.abs(state.speed) > 7.5) {
             state.polesRaised = false;
             audio.playRelayClick();
@@ -2782,18 +2833,24 @@
               Math.abs(it.z - headWorld.z) < 12.0 && Math.abs(Math.sin(state.heading)) > 0.72
             );
             const targetWorldX = onBranchWire
-              ? headWorld.x + Math.sin(state.heading) * POLE_LEN * 0.92
+              ? headWorld.x + Math.sin(state.heading) * POLE_LEN * 0.72
               : -3.5 + laneOffset;
-            const dx = targetWorldX - (headWorld.x + laneOffset);
-            const raisedPitch = -Math.asin(Math.min(0.85, Math.max(0.1, (wireYAtHead - headWorld.y) / POLE_LEN)));
-            const loweredPitch = -0.02;
-            piv.rotation.x = loweredPitch + (raisedPitch - loweredPitch) * state.poleRaiseAmt;
-            // The pole head swings from the north-south wire pair to the branch pair.
-            const targetPoleYaw = onBranchWire
-              ? 0
-              : -state.heading + Math.atan2(dx, POLE_LEN * 0.92);
-            const poleYaw = state.poleRaiseAmt * targetPoleYaw;
-            piv.rotation.y += (poleYaw - piv.rotation.y) * Math.min(1, dt * 5.5);
+            const targetWorldZ = onBranchWire
+              ? headWorld.z + Math.cos(state.heading) * POLE_LEN * 0.72
+              : headWorld.z + POLE_LEN * 0.88;
+            const targetPointLocal = trolley.worldToLocal(new THREE.Vector3(targetWorldX, wireYAtHead, targetWorldZ));
+            const raisedPitch = -Math.asin(Math.min(0.88, Math.max(0.08, (wireYAtHead - headWorld.y) / POLE_LEN)));
+            // When lowered, each pole folds backwards onto the roof and shortens
+            // visually; when raised, it extends smoothly to the overhead wire.
+            const loweredPitch = -0.035;
+            const poleRaise = state.poleRaiseAmt;
+            const targetPoleYaw = poleRaise > 0.03
+              ? Math.atan2(targetPointLocal.x - piv.position.x, targetPointLocal.z - headLocal.z)
+              : Math.PI;
+            piv.rotation.x = loweredPitch + (raisedPitch - loweredPitch) * poleRaise;
+            piv.rotation.y += (targetPoleYaw - piv.rotation.y) * Math.min(1, dt * 4.0);
+            const poleScale = 0.56 + 0.44 * poleRaise;
+            piv.scale.z += (poleScale - piv.scale.z) * Math.min(1, dt * 4.5);
 
             const shoeWorld = new THREE.Vector3();
             poleShoeMeshes[idx].getWorldPosition(shoeWorld);
@@ -2871,9 +2928,12 @@
               ped.crossing = true;
               ped.x += ped.dir * 1.45 * dt;
               ped.mesh.rotation.y = ped.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-              const swing = Math.sin(now * 0.01) * 0.45;
+              const swing = Math.sin(now * 0.008 + ped.z) * 0.58;
               ped.mesh.userData.legL.rotation.x = swing;
               ped.mesh.userData.legR.rotation.x = -swing;
+              ped.mesh.userData.lArmPiv.rotation.x = -swing * 0.72;
+              ped.mesh.userData.rArmPiv.rotation.x = swing * 0.72;
+              ped.mesh.userData.headGroup.rotation.y = Math.sin(now * 0.0018 + ped.x) * 0.08;
               if (ped.x > 7.8) {
                 ped.x = 7.8;
                 ped.dir = -1;
@@ -2884,8 +2944,10 @@
                 ped.crossing = false;
               }
             } else {
-              ped.mesh.userData.legL.rotation.x = 0;
-              ped.mesh.userData.legR.rotation.x = 0;
+              ped.mesh.userData.legL.rotation.x = Math.sin(now * 0.0018 + ped.z) * 0.035;
+              ped.mesh.userData.legR.rotation.x = -ped.mesh.userData.legL.rotation.x;
+              ped.mesh.userData.lArmPiv.rotation.x = 0;
+              ped.mesh.userData.rArmPiv.rotation.x = 0;
             }
             ped.mesh.position.x = ped.x;
 
