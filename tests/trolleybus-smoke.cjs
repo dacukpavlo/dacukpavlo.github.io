@@ -107,9 +107,9 @@ async function main() {
     assert.equal(lowered.polesRaised, false, 'Pole switch should lower both poles');
     assert(lowered.poleRaiseAmt < 0.20, 'Poles should complete their lowering animation');
     for (const [i, pole] of lowered.poles.entries()) {
-      assert(pole.scale <= 0.92, `Pole ${i} should be in stowed length`);
-      assert(pole.tipLocal.z < -4.60 && pole.tipLocal.z > -5.35, `Pole ${i} should rest within the roof length`);
-      assert(pole.tipLocal.y > 3.15 && pole.tipLocal.y < 3.65, `Pole ${i} should lie close to roof height; actual=${JSON.stringify(pole)}`);
+      assert(pole.scale > 0.98, `Pole ${i} should retain full mechanical length when folded`);
+      assert(pole.tipLocal.z < -5.30 && pole.tipLocal.z > -5.95, `Pole ${i} collector shoe should rest at the rear roof cradle`);
+      assert(pole.tipLocal.y > 3.20 && pole.tipLocal.y < 3.70, `Pole ${i} should lie on the roof supports; actual=${JSON.stringify(pole)}`);
     }
     report.checks.polesDown = {
       pass: true,
