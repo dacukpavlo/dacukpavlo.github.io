@@ -169,6 +169,9 @@ async function main() {
     assert(ringEnd.roundaboutActive, 'Trolleybus should remain on the circular road during the circuit');
     assert(ringEnd.polesRaised && ringEnd.poles.every(p => p.tipWorld.y > 5.0 && p.tipWorld.y < 6.1),
       'Both collector shoes should stay at contact-wire height while following the curved wires');
+    assert.equal(ringEnd.gameOver, false, 'Roundabout driving must not trigger main-road penalties');
+    assert.equal(ringEnd.points, ringStart.points, 'Roundabout driving must not add false traffic fines');
+    assert(ringEnd.oncomingTimer < 0.20, 'Roundabout must not accumulate oncoming-lane timer');
     report.checks.roundaboutCircuit = {
       pass: true,
       headingChange: ringEnd.heading - ringStart.heading,
@@ -186,6 +189,9 @@ async function main() {
       `Trolleybus should continue along the other street; start z=${sideStreetStart.z}, end z=${sideStreetEnd.z}`);
     assert(sideStreetEnd.polesRaised && sideStreetEnd.poles.every(p => p.tipWorld.y > 5.0 && p.tipWorld.y < 6.1),
       'Poles should remain connected to the side-street wires');
+    assert.equal(sideStreetEnd.gameOver, false, 'Side-avenue driving must not trigger main-road penalties');
+    assert.equal(sideStreetEnd.points, sideStreetStart.points, 'Side-avenue driving must not add false traffic fines');
+    assert(sideStreetEnd.oncomingTimer < 0.20, 'Side avenue must not accumulate oncoming-lane timer');
     report.checks.sideStreetDrive = {
       pass: true,
       start: { x: sideStreetStart.x, z: sideStreetStart.z },
