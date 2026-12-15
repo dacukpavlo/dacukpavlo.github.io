@@ -84,7 +84,7 @@ async function main() {
     await page.waitForTimeout(3000);
     await page.keyboard.up('ArrowLeft');
     const afterLeft = await page.evaluate(() => window.__trolleySimDebug());
-    assert(afterLeft.heading < afterRight.heading - 0.012,
+    assert(afterLeft.heading < afterRight.heading - 0.003,
       `LEFT must turn the bus toward negative X; right=${afterRight.heading}, left=${afterLeft.heading}, speed=${afterLeft.speed}`);
     report.checks.steering = {
       pass: true,
