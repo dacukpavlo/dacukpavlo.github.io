@@ -68,22 +68,24 @@ async function main() {
     await page.locator('#btn-start-game').click();
     await page.waitForFunction(() => window.__trolleySimDebug().started, { timeout: 10000 });
     await page.keyboard.down('w');
-    await page.waitForTimeout(1300);
+    await page.waitForTimeout(3600);
     await page.keyboard.up('w');
     const beforeTurn = await page.evaluate(() => window.__trolleySimDebug());
-    assert(beforeTurn.speed > 0.4, 'Throttle should move the trolleybus');
+    assert(beforeTurn.speed > 1.8, 'Throttle should accelerate the trolleybus before steering test');
 
     await page.keyboard.down('ArrowRight');
-    await page.waitForTimeout(1700);
+    await page.waitForTimeout(2300);
     await page.keyboard.up('ArrowRight');
     const afterRight = await page.evaluate(() => window.__trolleySimDebug());
-    assert(afterRight.heading > beforeTurn.heading + 0.002, 'RIGHT must turn the bus toward positive X');
+    assert(afterRight.heading > beforeTurn.heading + 0.012,
+      `RIGHT must turn the bus toward positive X; before=${beforeTurn.heading}, after=${afterRight.heading}, speed=${afterRight.speed}`);
 
     await page.keyboard.down('ArrowLeft');
-    await page.waitForTimeout(1700);
+    await page.waitForTimeout(3000);
     await page.keyboard.up('ArrowLeft');
     const afterLeft = await page.evaluate(() => window.__trolleySimDebug());
-    assert(afterLeft.heading < afterRight.heading - 0.002, 'LEFT must turn the bus back toward negative X');
+    assert(afterLeft.heading < afterRight.heading - 0.012,
+      `LEFT must turn the bus toward negative X; right=${afterRight.heading}, left=${afterLeft.heading}, speed=${afterLeft.speed}`);
     report.checks.steering = {
       pass: true,
       before: beforeTurn.heading,
@@ -92,8 +94,14 @@ async function main() {
       speed: afterLeft.speed
     };
 
+    await page.keyboard.down('s');
+    await page.waitForTimeout(2600);
+    await page.keyboard.up('s');
+    const stopped = await page.evaluate(() => window.__trolleySimDebug());
+    assert(Math.abs(stopped.speed) < 0.5, `Trolleybus must be stopped before handling poles; speed=${stopped.speed}`);
+
     await page.locator('#btn-poles').click();
-    await page.waitForTimeout(1900);
+    await page.waitForTimeout(2200);
     const lowered = await page.evaluate(() => window.__trolleySimDebug());
     report.checks.polesDownDebug = lowered;
     assert.equal(lowered.polesRaised, false, 'Pole switch should lower both poles');
