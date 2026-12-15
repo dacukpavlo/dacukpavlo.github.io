@@ -2799,6 +2799,9 @@
               heading: state.heading,
               x: trolley.position.x,
               z: trolley.position.z,
+              gameOver: state.gameOver,
+              points: state.points,
+              oncomingTimer: state.oncomingTimer,
               polesRaised: state.polesRaised,
               poleRaiseAmt: state.poleRaiseAmt,
               poles,
@@ -3340,9 +3343,20 @@
           });
           sparkMesh.visible = showArcSpark;
 
-          // Oncoming Lane ПДР Check (Centerline is x = 0; player lane is x < 0)
+          // PDR oncoming-lane enforcement applies only to the main north-south avenue.
+          // Cross-streets, side avenues and the roundabout have their own carriageways.
+          const onRoundaboutRoad = ROUNDABOUTS.some(r => {
+            const d = Math.hypot(trolley.position.x - r.x, trolley.position.z - r.z);
+            return d > ROUNDABOUT_INNER_RADIUS - 1.0 && d < ROUNDABOUT_OUTER_RADIUS + 2.5;
+          });
+          const onSideAvenueRoad = SECONDARY_ROADS_X.some(x => Math.abs(trolley.position.x - x) < 10.5);
+          const inCrossStreetJunction = intersections.some(it =>
+            Math.abs(it.z - trolley.position.z) < 13.0 && Math.abs(Math.sin(state.heading)) > 0.55
+          );
+          const onMainCarriageway = !onRoundaboutRoad && !onSideAvenueRoad &&
+            !inCrossStreetJunction && Math.abs(Math.sin(state.heading)) < 0.50;
           if (!state.gameOver && state.started) {
-            if (trolley.position.x > 0.65) {
+            if (onMainCarriageway && trolley.position.x > 0.65) {
               state.oncomingTimer += dt;
               if (state.oncomingTimer > 0.55 && !state.oncomingWarned) {
                 state.oncomingWarned = true;
@@ -3359,6 +3373,10 @@
             }
           }
 
+          // Traffic lights issue fines only on the main avenue approach, not on the side-road grid.
+          const approachingMainIntersection = Math.abs(trolley.position.x - (-3.5)) < 4.8 &&
+            Math.abs(Math.sin(state.heading)) < 0.50 &&
+            !onRoundaboutRoad && !onSideAvenueRoad;
           // Traffic Lights & Red-Light Enforcement
           intersections.forEach(inter => {
             const cycle = ((now * 0.001) + inter.phaseOffset) % 22;
@@ -3381,7 +3399,7 @@
             }
 
             const busFrontZ = trolley.position.z + fZ;
-            if (!state.gameOver && state.started && !inter.finedThisCycle) {
+            if (!state.gameOver && state.started && approachingMainIntersection && !inter.finedThisCycle) {
               if (busFrontZ > inter.stopLineZ + 0.6 && busFrontZ < inter.z + 3.5 && state.speed > 1.8) {
                 if (inter.lightState === 'red') {
                   inter.finedThisCycle = true;
