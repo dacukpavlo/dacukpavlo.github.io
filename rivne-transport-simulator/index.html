@@ -965,9 +965,26 @@
           legL.position.set(0.1, 0.36, 0);
           const legR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.15), pantsMat);
           legR.position.set(-0.1, 0.36, 0);
+          const shoeMat = new THREE.MeshLambertMaterial({ color: 0x17202c, roughness: 0.8 });
+          const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.10, 0.29), shoeMat);
+          const shoeR = shoeL.clone();
+          shoeL.position.set(0.10, 0.06, 0.075);
+          shoeR.position.set(-0.10, 0.06, 0.075);
+          const belt = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.075, 0.25), new THREE.MeshLambertMaterial({ color: 0x252e39 }));
+          belt.position.set(0, 0.72, 0);
 
           const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.24), shirtMat);
           torso.position.set(0, 1.03, 0);
+          const shoulderL = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8), shirtMat);
+          const shoulderR = shoulderL.clone();
+          shoulderL.position.set(0.21, 1.25, 0);
+          shoulderR.position.set(-0.21, 1.25, 0);
+          const collar = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.10, 0.065), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+          collar.position.set(0, 1.30, 0.135);
+          const shirtPlacket = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.34, 0.018), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
+          shirtPlacket.position.set(0, 1.04, 0.132);
+          const shirtHem = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.055, 0.25), shirtMat);
+          shirtHem.position.set(0, 0.73, 0);
 
           const headGroup = new THREE.Group();
           headGroup.position.set(0, 1.50, 0);
@@ -975,13 +992,24 @@
           const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.12, 8), skinMat);
           neck.position.y = -0.16;
           const eyeMat = new THREE.MeshBasicMaterial({ color: 0x172033 });
+          const hairMat = new THREE.MeshLambertMaterial({ color: hasBeard ? 0x30251f : 0x292a32, roughness: 0.92 });
+          const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 10), hairMat);
+          hairCap.scale.set(1.02, 0.58, 1.02);
+          hairCap.position.set(0, 0.105, -0.012);
+          headGroup.add(hairCap);
+          const earL = new THREE.Mesh(new THREE.SphereGeometry(0.037, 8, 7), skinMat);
+          const earR = earL.clone();
+          earL.position.set(0.145, -0.015, 0.005);
+          earR.position.set(-0.145, -0.015, 0.005);
+          const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.014, 0.018), new THREE.MeshBasicMaterial({ color: 0x7f3541 }));
+          mouth.position.set(0, -0.085, 0.145);
           const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), eyeMat);
           const eyeR = eyeL.clone();
           eyeL.position.set(0.052, 0.015, 0.132);
           eyeR.position.set(-0.052, 0.015, 0.132);
           const nose = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), skinMat);
           nose.position.set(0, -0.025, 0.145);
-          headGroup.add(head, neck, eyeL, eyeR, nose);
+          headGroup.add(head, neck, eyeL, eyeR, nose, earL, earR, mouth);
 
           if (hasBeard) {
             const beard = new THREE.Mesh(
@@ -1017,8 +1045,8 @@
           rHand.position.set(0, -0.49, 0.015);
           rArmPiv.add(rArm, rHand);
 
-          g.add(legL, legR, torso, headGroup, lArmPiv, rArmPiv);
-          g.userData = { legL, legR, headGroup, lArmPiv, rArmPiv };
+          g.add(legL, legR, shoeL, shoeR, belt, torso, shoulderL, shoulderR, collar, shirtPlacket, shirtHem, headGroup, lArmPiv, rArmPiv);
+          g.userData = { legL, legR, headGroup, lArmPiv, rArmPiv, torso, shoulderL, shoulderR };
           return g;
         }
 
@@ -1332,7 +1360,7 @@
         // Two red trolley-pole retrievers (штангоуловлювачі)
         const retrieverMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
         const retrieverPos = [];
-        [0.34, -0.34].forEach(rx => {
+        [-0.34, 0.34].forEach(rx => {
           const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.20, 12), retrieverMat);
           drum.rotation.x = Math.PI / 2;
           drum.position.set(rx, FLOOR_Y + 0.76, rZ - 0.12);
@@ -1542,52 +1570,130 @@
 
         // Rooftop Equipment & Spring-Loaded Trolley Poles + Retriever Ropes
         const resistorBox = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.34, 1.95), darkMat);
-        resistorBox.position.set(0, ROOF_Y + 0.32, 1.45);
+        resistorBox.position.set(0, ROOF_Y + 0.32, 3.45);
         const baseFrame = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.16, 1.25), creamMat);
-        baseFrame.position.set(0, ROOF_Y + 0.24, -0.85);
+        baseFrame.position.set(0, ROOF_Y + 0.24, 2.45);
         trolley.add(resistorBox, baseFrame);
 
         const POLE_LEN = 6.85;
+        const POLE_HINGE_Z = 1.20;
+        const POLE_HINGE_Y = ROOF_Y + 0.18;
+        const POLE_STOW_SCALE = 0.90;
         const polePivots = [];
         const poleShoeMeshes = [];
         const poleShaftMeshes = [];
         const retrieverRopes = [];
+        const poleShoeMaterials = {
+          body: new THREE.MeshLambertMaterial({ color: 0x334155, metalness: 0.55, roughness: 0.32 }),
+          carbon: new THREE.MeshLambertMaterial({ color: 0x171c25, roughness: 0.88 }),
+          metal: new THREE.MeshLambertMaterial({ color: 0xcbd5e1, metalness: 0.72, roughness: 0.25 }),
+          insulator: new THREE.MeshLambertMaterial({ color: 0xb45338, roughness: 0.52 }),
+          rubber: new THREE.MeshLambertMaterial({ color: 0x202833, roughness: 0.8 }),
+          spring: new THREE.MeshLambertMaterial({ color: 0xb9c4d0, metalness: 0.82, roughness: 0.28 })
+        };
+        const poleShaftMat = new THREE.MeshLambertMaterial({ color: 0x263544, metalness: 0.62, roughness: 0.34 });
+        const poleSleeveMat = new THREE.MeshLambertMaterial({ color: 0xc16c4f, metalness: 0.18, roughness: 0.55 });
+        const poleRingGeo = new THREE.TorusGeometry(0.046, 0.014, 8, 18);
+        const poleMountGeo = new THREE.BoxGeometry(0.48, 0.12, 0.64);
+        const poleMountMat = new THREE.MeshLambertMaterial({ color: 0xd6d9dc, metalness: 0.42, roughness: 0.4 });
+        const poleBearingMat = new THREE.MeshLambertMaterial({ color: 0x475569, metalness: 0.72, roughness: 0.28 });
 
         [-WIRE_SEP / 2, WIRE_SEP / 2].forEach((px, idx) => {
-          const piv = new THREE.Group();
-          piv.position.set(px, ROOF_Y + 0.34, -0.95);
+          // Roof mounting shoe, axle cheeks and cross-pin.
+          const mount = new THREE.Mesh(poleMountGeo, poleMountMat);
+          mount.position.set(px, ROOF_Y + 0.08, POLE_HINGE_Z);
+          const bearingLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.10, 14), poleBearingMat);
+          bearingLeft.rotation.z = Math.PI / 2;
+          bearingLeft.position.set(px - 0.18, POLE_HINGE_Y, POLE_HINGE_Z);
+          const bearingRight = bearingLeft.clone();
+          bearingRight.position.x = px + 0.18;
+          const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.52, 12), poleShoeMaterials.metal);
+          axle.rotation.z = Math.PI / 2;
+          axle.position.set(px, POLE_HINGE_Y, POLE_HINGE_Z);
+          trolley.add(mount, bearingLeft, bearingRight, axle);
 
+          const piv = new THREE.Group();
+          piv.position.set(px, POLE_HINGE_Y, POLE_HINGE_Z);
+
+          // Tapered one-piece boom with a visible insulating section and metal collars.
           const shaft = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.022, 0.036, POLE_LEN, 8),
-            new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })
+            new THREE.CylinderGeometry(0.021, 0.038, POLE_LEN, 12),
+            poleShaftMat
           );
           shaft.rotation.x = Math.PI / 2;
           shaft.position.z = POLE_LEN / 2;
 
-          const tipRed = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.025, 0.025, 0.42, 8),
-            new THREE.MeshBasicMaterial({ color: 0xef4444 })
+          const insulation = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.049, 0.055, 0.72, 12),
+            poleSleeveMat
           );
-          tipRed.rotation.x = Math.PI / 2;
-          tipRed.position.z = POLE_LEN - 0.22;
+          insulation.rotation.x = Math.PI / 2;
+          insulation.position.z = 0.60;
 
-          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.24), darkMat);
-          shoe.position.z = POLE_LEN;
+          const collarPositions = [0.22, 0.96, 1.34, 5.95, 6.38];
+          const collars = collarPositions.map((z, ci) => {
+            const ring = new THREE.Mesh(poleRingGeo, ci === 0 || ci === 4 ? poleShoeMaterials.metal : poleShoeMaterials.rubber);
+            ring.position.z = z;
+            return ring;
+          });
 
-          piv.add(shaft, tipRed, shoe);
+          // Swivelling trolley shoe: metal fork, carbon contact insert and two end stops.
+          const shoeGroup = new THREE.Group();
+          shoeGroup.position.z = POLE_LEN;
+          const shoeBase = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.38), poleShoeMaterials.body);
+          const carbonStrip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 0.31), poleShoeMaterials.carbon);
+          carbonStrip.position.y = 0.055;
+          const shoeForkL = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 0.11), poleShoeMaterials.metal);
+          shoeForkL.position.set(-0.09, 0.045, 0.10);
+          const shoeForkR = shoeForkL.clone();
+          shoeForkR.position.x = 0.09;
+          const swivelPin = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.28, 10), poleShoeMaterials.metal);
+          swivelPin.rotation.z = Math.PI / 2;
+          swivelPin.position.y = -0.045;
+          shoeGroup.add(shoeBase, carbonStrip, shoeForkL, shoeForkR, swivelPin);
+
+          // A small U-shaped roof cradle catches each pole when it is lowered.
+          const cradleBase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.055, 0.40), poleShoeMaterials.body);
+          cradleBase.position.set(px, ROOF_Y + 0.14, -3.55);
+          const cradleSideL = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.15, 0.40), poleShoeMaterials.metal);
+          cradleSideL.position.set(px - 0.13, ROOF_Y + 0.22, -3.55);
+          const cradleSideR = cradleSideL.clone();
+          cradleSideR.position.x = px + 0.13;
+          trolley.add(cradleBase, cradleSideL, cradleSideR);
+
+          piv.add(shaft, insulation, ...collars, shoeGroup);
           trolley.add(piv);
           polePivots.push(piv);
-          poleShoeMeshes.push(shoe);
+          poleShoeMeshes.push(shoeGroup);
           poleShaftMeshes.push(shaft);
 
-          // Retriever rope connecting pole tip to rear red retriever drum
+          // The cable from the spring-loaded retriever follows the moving shoe.
           const ropeGeo = new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(px, ROOF_Y + 0.5, -5.5),
+            new THREE.Vector3(px, POLE_HINGE_Y, POLE_HINGE_Z),
             retrieverPos[idx]
           ]);
-          const ropeLine = new THREE.Line(ropeGeo, new THREE.LineBasicMaterial({ color: 0x0f172a }));
+          const ropeLine = new THREE.Line(ropeGeo, new THREE.LineBasicMaterial({ color: 0x111827 }));
           trolley.add(ropeLine);
           retrieverRopes.push(ropeLine);
+
+          // Visible helical spring around the rear retriever drum.
+          const springPoints = [];
+          const drumPos = retrieverPos[idx];
+          for (let j = 0; j <= 64; j++) {
+            const t = j / 64;
+            const angle = t * Math.PI * 2 * 5.5;
+            springPoints.push(new THREE.Vector3(
+              drumPos.x + Math.cos(angle) * 0.105,
+              drumPos.y + Math.sin(angle) * 0.105,
+              drumPos.z - 0.16 + t * 0.32
+            ));
+          }
+          const springCurve = new THREE.CatmullRomCurve3(springPoints);
+          const springCoil = new THREE.Mesh(
+            new THREE.TubeGeometry(springCurve, 88, 0.016, 6, false),
+            poleShoeMaterials.spring
+          );
+          trolley.add(springCoil);
         });
 
         const sparkMesh = new THREE.Mesh(
@@ -2723,10 +2829,10 @@
             }
             state.speed = Math.max(-2.2, Math.min(maxForwardSpeed, state.speed));
 
-            // Screen controls are mapped to the driver's view: RIGHT must move the
-            // nose to the right on screen, LEFT to the left. The world camera follows
-            // the bus from behind, so the yaw sign is inverted relative to old input.
-            const steerDir = (controls.left ? 1 : 0) - (controls.right ? 1 : 0);
+            // The trolleybus faces +Z. Positive yaw moves its nose toward +X,
+            // which is the RIGHT side of the driver's forward view. Keep this
+            // mapping identical for touch buttons, joystick and keyboard.
+            const steerDir = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
             if (steerDir !== 0) {
               state.autoTurnSignal = steerDir;
               state.autoTurnSignalTimer = 2.4;
@@ -2805,56 +2911,89 @@
 
           audio.updateMotor(Math.abs(state.speed), controls.gas && state.polesRaised);
 
-          // Trolley Poles Tracking Overhead Contact Wires & Detachment Check
-          const turningOnBranch = intersections.some(it =>
-            Math.abs(it.z - trolley.position.z) < 12.0 && Math.abs(Math.sin(state.heading)) > 0.72
+          // Trolley poles follow the actual two-wire lane. The contact shoe trails
+          // behind the bus, and each pole keeps its full mechanical length.
+          const branchIntersection = intersections.find(it =>
+            Math.abs(it.z - trolley.position.z) < 13.5 &&
+            Math.abs(Math.sin(state.heading)) > 0.68
           );
-          const lateralOffsetFromRightWire = Math.abs(trolley.position.x - (-3.5));
-          if (state.polesRaised && !turningOnBranch &&
-              lateralOffsetFromRightWire > 3.8 &&
-              Math.abs(state.speed) > 7.5) {
-            state.polesRaised = false;
-            audio.playRelayClick();
-            showToast('⚡ Штанги зіскочили з проводів через різкий маневр! Натисніть ⚡', true);
-          }
-
-          const headLocal = new THREE.Vector3(0, ROOF_Y + 0.34, -0.95);
+          const turningOnBranch = !!branchIntersection;
+          const headLocal = new THREE.Vector3(0, POLE_HINGE_Y, POLE_HINGE_Z);
           const headWorld = headLocal.clone().applyMatrix4(trolley.matrixWorld);
-          const wireYAtHead = WIRE_H + getWireSag(headWorld.z);
-
+          const travelSign = Math.sign(state.speed) || 1;
           let showArcSpark = false;
+
           polePivots.forEach((piv, idx) => {
             const laneOffset = idx === 0 ? -WIRE_SEP / 2 : WIRE_SEP / 2;
-            const onBranchWire = intersections.some(it =>
-              Math.abs(it.z - headWorld.z) < 12.0 && Math.abs(Math.sin(state.heading)) > 0.72
-            );
-            const targetWorldX = onBranchWire
-              ? headWorld.x + Math.sin(state.heading) * POLE_LEN * 0.72
-              : -3.5 + laneOffset;
-            const targetWorldZ = onBranchWire
-              ? headWorld.z + Math.cos(state.heading) * POLE_LEN * 0.72
-              : headWorld.z + POLE_LEN * 0.88;
-            const targetPointLocal = trolley.worldToLocal(new THREE.Vector3(targetWorldX, wireYAtHead, targetWorldZ));
-            const raisedPitch = -Math.asin(Math.min(0.88, Math.max(0.08, (wireYAtHead - headWorld.y) / POLE_LEN)));
-            // When lowered, each pole folds backwards onto the roof and shortens
-            // visually; when raised, it extends smoothly to the overhead wire.
-            const loweredPitch = -0.035;
+            let targetWorldX;
+            let targetWorldZ;
+            let wireHeadingWorld = 0;
+            let wireY = WIRE_H;
+
+            if (turningOnBranch) {
+              // Cross-street contact wires run along world X. The shoes trail in
+              // the opposite direction to the trolleybus' movement.
+              const dzOnBranch = branchIntersection.z + laneOffset - headWorld.z;
+              const horizontal = Math.sqrt(Math.max(0, POLE_LEN * POLE_LEN - Math.pow(WIRE_H - headWorld.y, 2)));
+              const remainingX = Math.sqrt(Math.max(0, horizontal * horizontal - dzOnBranch * dzOnBranch));
+              targetWorldX = headWorld.x - Math.sign(Math.sin(state.heading)) * travelSign * remainingX;
+              targetWorldZ = branchIntersection.z + laneOffset;
+              wireHeadingWorld = Math.PI / 2;
+            } else {
+              // Main route pair is parallel to world Z. Keep the contact shoe on
+              // the matching left/right wire and let the pole trail behind.
+              targetWorldX = -3.5 + laneOffset;
+              const dxToWire = targetWorldX - headWorld.x;
+              const horizontal = Math.sqrt(Math.max(0, POLE_LEN * POLE_LEN - Math.pow(WIRE_H - headWorld.y, 2)));
+              const remainingZ = Math.sqrt(Math.max(0, horizontal * horizontal - dxToWire * dxToWire));
+              targetWorldZ = headWorld.z - travelSign * remainingZ;
+              wireHeadingWorld = 0;
+              wireY = WIRE_H + getWireSag(targetWorldZ);
+            }
+
+            const targetPointWorld = new THREE.Vector3(targetWorldX, wireY, targetWorldZ);
+            const targetPointLocal = trolley.worldToLocal(targetPointWorld.clone());
+            const poleVector = targetPointLocal.clone().sub(piv.position);
+            const horizontalLength = Math.max(0.001, Math.hypot(poleVector.x, poleVector.z));
+            const raisedPitch = -Math.atan2(poleVector.y, horizontalLength);
+            const raisedYaw = Math.atan2(poleVector.x, poleVector.z);
+
+            // Down: full-length poles lie back in the roof cradles; up: the same
+            // poles rise and their swivel shoes sit directly on the selected wires.
             const poleRaise = state.poleRaiseAmt;
-            const targetPoleYaw = poleRaise > 0.03
-              ? Math.atan2(targetPointLocal.x - piv.position.x, targetPointLocal.z - headLocal.z)
-              : Math.PI;
-            piv.rotation.x = loweredPitch + (raisedPitch - loweredPitch) * poleRaise;
-            piv.rotation.y += (targetPoleYaw - piv.rotation.y) * Math.min(1, dt * 4.0);
-            const poleScale = 0.56 + 0.44 * poleRaise;
-            piv.scale.z += (poleScale - piv.scale.z) * Math.min(1, dt * 4.5);
+            const loweredPitch = -0.012;
+            const desiredYaw = state.polesRaised ? raisedYaw : Math.PI;
+            const desiredPitch = loweredPitch + (raisedPitch - loweredPitch) * poleRaise;
+            piv.rotation.x += (desiredPitch - piv.rotation.x) * Math.min(1, dt * 4.8);
+            const yawDelta = Math.atan2(
+              Math.sin(desiredYaw - piv.rotation.y),
+              Math.cos(desiredYaw - piv.rotation.y)
+            );
+            piv.rotation.y += yawDelta * Math.min(1, dt * 5.0);
+            const targetScale = POLE_STOW_SCALE + (1 - POLE_STOW_SCALE) * poleRaise;
+            piv.scale.z += (targetScale - piv.scale.z) * Math.min(1, dt * 5.0);
+
+            // Keep the collector shoe aligned with the direction of the overhead wire.
+            poleShoeMeshes[idx].rotation.y = wireHeadingWorld - state.heading - piv.rotation.y;
 
             const shoeWorld = new THREE.Vector3();
             poleShoeMeshes[idx].getWorldPosition(shoeWorld);
             const shoeLocalInBus = trolley.worldToLocal(shoeWorld.clone());
-            const rPts = [shoeLocalInBus, retrieverPos[idx]];
-            retrieverRopes[idx].geometry.setFromPoints(rPts);
+            retrieverRopes[idx].geometry.setFromPoints([shoeLocalInBus, retrieverPos[idx]]);
 
-            if (state.polesRaised && Math.abs(state.speed) > 2.0 && Math.random() < 0.04) {
+            // Drop the poles only when the roof has moved beyond the actual wire
+            // reach, not merely because the body is turning inside a junction.
+            const wireLateralError = turningOnBranch
+              ? Math.abs(headWorld.z - (branchIntersection.z + laneOffset))
+              : Math.abs(headWorld.x - (-3.5 + laneOffset));
+            if (state.polesRaised && !turningOnBranch && wireLateralError > POLE_LEN - 0.8 &&
+                Math.abs(state.speed) > 7.5) {
+              state.polesRaised = false;
+              audio.playRelayClick();
+              showToast('⚡ Штанги втратили контакт із проводами. Зупиніться та підніміть їх знову.', true);
+            }
+
+            if (state.polesRaised && Math.abs(state.speed) > 2.0 && Math.random() < 0.035) {
               sparkMesh.position.copy(shoeWorld);
               showArcSpark = true;
             }
@@ -2930,6 +3069,7 @@
               ped.mesh.userData.lArmPiv.rotation.x = -swing * 0.72;
               ped.mesh.userData.rArmPiv.rotation.x = swing * 0.72;
               ped.mesh.userData.headGroup.rotation.y = Math.sin(now * 0.0018 + ped.x) * 0.08;
+              ped.mesh.userData.torso.position.y = 1.03 + Math.abs(swing) * 0.035;
               if (ped.x > 7.8) {
                 ped.x = 7.8;
                 ped.dir = -1;
@@ -2944,6 +3084,8 @@
               ped.mesh.userData.legR.rotation.x = -ped.mesh.userData.legL.rotation.x;
               ped.mesh.userData.lArmPiv.rotation.x = 0;
               ped.mesh.userData.rArmPiv.rotation.x = 0;
+              ped.mesh.userData.torso.position.y = 1.03 + Math.sin(now * 0.002 + ped.z) * 0.012;
+              ped.mesh.userData.headGroup.rotation.y = Math.sin(now * 0.001 + ped.z) * 0.035;
             }
             ped.mesh.position.x = ped.x;
 
@@ -3229,6 +3371,8 @@
 
           const wRot = (state.speed * dt) / 0.52;
           wheelMeshes.forEach(w => { w.rotation.x += wRot; });
+          const suspensionBob = Math.sin(now * 0.012) * Math.min(0.025, Math.abs(state.speed) * 0.0014);
+          trolley.position.y = suspensionBob;
 
           // Headlight Flash & Hazard Blinkers
           if (state.flashTimer > 0) {
