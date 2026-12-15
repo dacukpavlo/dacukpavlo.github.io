@@ -2940,7 +2940,7 @@
 
           // Animate physical mechanisms every frame (the target flags alone do not move meshes).
           const poleTarget = state.polesRaised ? 1 : 0;
-          state.poleRaiseAmt += (poleTarget - state.poleRaiseAmt) * Math.min(1, dt * 1.8);
+          state.poleRaiseAmt += (poleTarget - state.poleRaiseAmt) * Math.min(1, dt * 3.0);
           if (Math.abs(state.poleRaiseAmt - poleTarget) < 0.006) state.poleRaiseAmt = poleTarget;
 
           const doorTarget = state.doorsOpen ? 1 : 0;
