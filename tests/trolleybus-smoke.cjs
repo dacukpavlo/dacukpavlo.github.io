@@ -20,6 +20,7 @@ async function main() {
   });
 
   const report = { checks: {}, pageErrors, consoleErrors };
+  fs.mkdirSync('artifacts', { recursive: true });
   try {
     const response = await page.goto(
       'http://127.0.0.1:4173/rivne-transport-simulator/?qa=1',
@@ -29,6 +30,7 @@ async function main() {
 
     await page.waitForFunction(
       () => typeof window.__trolleySimDebug === 'function',
+      undefined,
       { timeout: 90000 }
     );
     await page.waitForTimeout(1600);
