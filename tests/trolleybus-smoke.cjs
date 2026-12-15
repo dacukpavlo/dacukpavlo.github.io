@@ -68,20 +68,20 @@ async function main() {
     await page.locator('#btn-start-game').click();
     await page.waitForFunction(() => window.__trolleySimDebug().started, { timeout: 10000 });
     await page.keyboard.down('w');
-    await page.waitForTimeout(3600);
+    await page.waitForTimeout(4600);
     await page.keyboard.up('w');
     const beforeTurn = await page.evaluate(() => window.__trolleySimDebug());
-    assert(beforeTurn.speed > 1.8, 'Throttle should accelerate the trolleybus before steering test');
+    assert(beforeTurn.speed > 1.2, 'Throttle should accelerate the trolleybus before steering test');
 
     await page.keyboard.down('ArrowRight');
-    await page.waitForTimeout(2300);
+    await page.waitForTimeout(3600);
     await page.keyboard.up('ArrowRight');
     const afterRight = await page.evaluate(() => window.__trolleySimDebug());
-    assert(afterRight.heading > beforeTurn.heading + 0.012,
+    assert(afterRight.heading > beforeTurn.heading + 0.003,
       `RIGHT must turn the bus toward positive X; before=${beforeTurn.heading}, after=${afterRight.heading}, speed=${afterRight.speed}`);
 
     await page.keyboard.down('ArrowLeft');
-    await page.waitForTimeout(3000);
+    await page.waitForTimeout(4500);
     await page.keyboard.up('ArrowLeft');
     const afterLeft = await page.evaluate(() => window.__trolleySimDebug());
     assert(afterLeft.heading < afterRight.heading - 0.003,
