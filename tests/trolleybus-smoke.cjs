@@ -54,6 +54,19 @@ async function main() {
     assert(initial.cityBuildings >= 50, 'City buildings should be created');
     assert(initial.trafficVehicles >= 4, 'AI traffic should be created');
     assert.equal(initial.poles.length, 2, 'Two current collector poles should exist');
+    assert.equal(initial.routeOptions[7], 'ПІВНІЧНЕ — БОЯРКА', 'Route 7 must show Pivnichne–Boyarka');
+    assert.equal(initial.routeOptions[2], 'ЛЬОНОКОМБІНАТ — БОЯРКА', 'Route 2 must show Lenokom–Boyarka');
+    assert.equal(initial.roundaboutCount, 2, 'Two circular junctions should be built');
+    assert.equal(initial.roundaboutWireCount, 4, 'Each roundabout should have a paired curved overhead wire');
+    assert.equal(initial.secondaryRoadCount, 2, 'Both parallel side avenues should be built');
+    report.checks.routeNetwork = {
+      pass: true,
+      route7: initial.routeOptions[7],
+      route2: initial.routeOptions[2],
+      roundabouts: initial.roundaboutCount,
+      curvedWires: initial.roundaboutWireCount,
+      secondaryRoads: initial.secondaryRoadCount
+    };
     report.checks.cityAndPeople = {
       pass: true,
       pedestrians: initial.pedestrians,
@@ -139,6 +152,47 @@ async function main() {
     };
 
     await page.screenshot({ path: 'artifacts/trolleybus-poles-raised-exterior.png' });
+
+    // Exercise a full circular drive at a controlled low speed, then continue
+    // along the parallel avenue to ensure the bus can leave the ring junction.
+    await page.evaluate(() => window.__trolleySimTestSetPose(69.2, 560, 0, 5));
+    const ringStart = await page.evaluate(() => window.__trolleySimDebug());
+    await page.keyboard.down('ArrowLeft');
+    await page.waitForTimeout(23000);
+    await page.keyboard.up('ArrowLeft');
+    const ringEnd = await page.evaluate(() => window.__trolleySimDebug());
+    const ringReturnDistance = Math.hypot(ringEnd.x - ringStart.x, ringEnd.z - ringStart.z);
+    assert(ringEnd.heading < ringStart.heading - 5.2,
+      `Roundabout must allow a full circle without clamping the heading; start=${ringStart.heading}, end=${ringEnd.heading}`);
+    assert(ringReturnDistance < 8.0,
+      `Trolleybus should return near its starting point after one roundabout circuit; distance=${ringReturnDistance}`);
+    assert(ringEnd.roundaboutActive, 'Trolleybus should remain on the circular road during the circuit');
+    assert(ringEnd.polesRaised && ringEnd.poles.every(p => p.tipWorld.y > 5.0 && p.tipWorld.y < 6.1),
+      'Both collector shoes should stay at contact-wire height while following the curved wires');
+    report.checks.roundaboutCircuit = {
+      pass: true,
+      headingChange: ringEnd.heading - ringStart.heading,
+      returnDistance: ringReturnDistance,
+      poles: ringEnd.poles
+    };
+
+    await page.evaluate(() => window.__trolleySimTestSetPose(52, 580, 0, 5));
+    const sideStreetStart = await page.evaluate(() => window.__trolleySimDebug());
+    await page.waitForTimeout(3200);
+    const sideStreetEnd = await page.evaluate(() => window.__trolleySimDebug());
+    assert(Math.abs(sideStreetEnd.x - 52) < 1.6,
+      `Trolleybus should stay centred on the parallel avenue; x=${sideStreetEnd.x}`);
+    assert(sideStreetEnd.z > sideStreetStart.z + 10,
+      `Trolleybus should continue along the other street; start z=${sideStreetStart.z}, end z=${sideStreetEnd.z}`);
+    assert(sideStreetEnd.polesRaised && sideStreetEnd.poles.every(p => p.tipWorld.y > 5.0 && p.tipWorld.y < 6.1),
+      'Poles should remain connected to the side-street wires');
+    report.checks.sideStreetDrive = {
+      pass: true,
+      start: { x: sideStreetStart.x, z: sideStreetStart.z },
+      end: { x: sideStreetEnd.x, z: sideStreetEnd.z },
+      poles: sideStreetEnd.poles
+    };
+
     await page.waitForTimeout(650);
     const peopleAfter = await page.evaluate(() => window.__trolleySimDebug());
     assert(Number.isFinite(peopleAfter.pedestrianLegAngle), 'Pedestrian animation state should remain valid');
