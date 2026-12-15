@@ -2763,6 +2763,12 @@
           window.__trolleySimTestSetPose = (x, z, heading = 0, speed = 0) => {
             trolley.position.set(x, 0, z);
             state.heading = heading;
+            state.steer = 0;
+            controls.left = false;
+            controls.right = false;
+            controls.gas = false;
+            controls.brake = false;
+            for (const keyName of ['gas', 'brake', 'left', 'right']) tapAssist[keyName] = -1;
             state.speed = speed;
             window.__trolleySimQaSpeedLock = speed;
             state.polesRaised = true;
