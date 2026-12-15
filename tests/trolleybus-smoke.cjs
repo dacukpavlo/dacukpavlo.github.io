@@ -153,8 +153,8 @@ async function main() {
 
     await page.screenshot({ path: 'artifacts/trolleybus-poles-raised-exterior.png' });
 
-    // Exercise a full circular drive at a controlled low speed, then continue
-    // along the parallel avenue to ensure the bus can leave the ring junction.
+    // Exercise a 180-degree U-turn on the circular road, then exit onto the cross-street
+    // and continue along a parallel avenue.
     await page.evaluate(() => window.__trolleySimTestSetPose(69.2, 560, 0, 5));
     const ringStart = await page.evaluate(() => window.__trolleySimDebug());
     await page.keyboard.down('ArrowLeft');
@@ -169,11 +169,10 @@ async function main() {
     };
     assert.equal(ringEnd.gameOver, false,
       `Roundabout drive unexpectedly ended the shift: ${JSON.stringify(ringEnd)}`);
-    assert(ringEnd.heading < ringStart.heading - 5.2,
-
-      `Roundabout must allow a full circle without clamping the heading; start=${ringStart.heading}, end=${ringEnd.heading}`);
-    assert(ringReturnDistance < 8.0,
-      `Trolleybus should return near its starting point after one roundabout circuit; distance=${ringReturnDistance}`);
+    assert(ringEnd.heading < ringStart.heading - 3.0,
+      `Roundabout must allow a proper U-turn (at least about 180 degrees); start=${ringStart.heading}, end=${ringEnd.heading}`);
+    assert(ringReturnDistance > 20 && ringReturnDistance < 40,
+      `Trolleybus should travel around the ring to its opposite half; distance=${ringReturnDistance}`);
     assert(ringEnd.roundaboutActive, 'Trolleybus should remain on the circular road during the circuit');
     assert(ringEnd.polesRaised && ringEnd.poles.every(p => p.tipWorld.y > 5.0 && p.tipWorld.y < 6.1),
       'Both collector shoes should stay at contact-wire height while following the curved wires');
@@ -185,6 +184,27 @@ async function main() {
       headingChange: ringEnd.heading - ringStart.heading,
       returnDistance: ringReturnDistance,
       poles: ringEnd.poles
+    };
+
+    // At the ring's east exit, turn onto the cross-street and keep both poles
+    // collecting from the straight cross-street contact pair.
+    await page.evaluate(() => window.__trolleySimTestSetPose(69.2, 560, Math.PI / 2, 5));
+    const crossStreetStart = await page.evaluate(() => window.__trolleySimDebug());
+    await page.waitForTimeout(3200);
+    const crossStreetEnd = await page.evaluate(() => window.__trolleySimDebug());
+    assert(crossStreetEnd.x > crossStreetStart.x + 10,
+      `Trolleybus should leave the roundabout along the cross-street; start x=${crossStreetStart.x}, end x=${crossStreetEnd.x}`);
+    assert(Math.abs(crossStreetEnd.z - 560) < 1.2,
+      `Trolleybus should stay on the cross-street centreline; z=${crossStreetEnd.z}`);
+    assert(crossStreetEnd.polesRaised && crossStreetEnd.poles.every(p => p.tipWorld.y > 5.0 && p.tipWorld.y < 6.1),
+      'Both poles should switch from curved roundabout wires to the straight cross-street wires');
+    assert.equal(crossStreetEnd.gameOver, false, 'Cross-street exit must not trigger a main-road penalty');
+    assert.equal(crossStreetEnd.points, crossStreetStart.points, 'Cross-street exit must not add false fines');
+    report.checks.roundaboutExit = {
+      pass: true,
+      start: { x: crossStreetStart.x, z: crossStreetStart.z },
+      end: { x: crossStreetEnd.x, z: crossStreetEnd.z },
+      poles: crossStreetEnd.poles
     };
 
     await page.evaluate(() => window.__trolleySimTestSetPose(52, 580, 0, 5));
