@@ -134,9 +134,13 @@
           <span>🔦</span>
           <span class="hidden sm:inline">Блим</span>
         </button>
-        <button id="btn-horn" type="button" class="tap-btn px-2 py-1.5 rounded-xl bg-slate-800 border border-white/15 text-[11px] font-extrabold text-amber-300 flex items-center gap-1 shrink-0" title="Сигнал (H)">
+        <button id="btn-horn" type="button" class="tap-btn px-2 py-1.5 rounded-xl bg-slate-800 border border-white/15 text-[11px] font-extrabold text-amber-300 flex items-center gap-1 shrink-0" title="Коротко пікнути (H)">
           <span>📯</span>
-          <span class="hidden sm:inline">Сигнал</span>
+          <span class="hidden sm:inline">Пікнути</span>
+        </button>
+        <button id="btn-greet" type="button" class="tap-btn px-2 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-600 border border-emerald-300/70 text-[11px] font-extrabold text-white flex items-center gap-1 shrink-0 shadow" title="Привітатися з водієм: блимнути фарами та подати два короткі сигнали (G)">
+          <span>👋</span>
+          <span class="hidden sm:inline">Вітання</span>
         </button>
         <button id="btn-lights" type="button" class="tap-btn w-8 h-8 rounded-xl bg-slate-800 border border-white/15 text-xs flex items-center justify-center shrink-0" title="Фари (L)">💡</button>
         <button id="btn-hazard" type="button" class="tap-btn w-8 h-8 rounded-xl bg-slate-800 border border-white/15 text-xs font-bold flex items-center justify-center shrink-0" title="Аварійка (Z)">◀▶</button>
@@ -468,6 +472,18 @@
             osc.start(now);
             osc.stop(now + dur + 0.02);
           }
+          playCourtesyBeep() {
+            this.playBeep(445, 0.14, 'sawtooth', 0.075);
+          }
+          playGreetingTone(baseF) {
+            const f = baseF || 360;
+            this.playBeep(f, 0.105, 'sine', 0.085);
+            setTimeout(() => this.playBeep(f * 1.28, 0.14, 'sine', 0.085), 135);
+          }
+          playFlashRelay() {
+            this.playBeep(820, 0.035, 'square', 0.035);
+            setTimeout(() => this.playBeep(820, 0.035, 'square', 0.035), 155);
+          }
           playDoubleHorn(baseF) {
             const f = baseF || 330;
             this.playBeep(f, 0.12, 'sawtooth', 0.08);
@@ -712,6 +728,9 @@
         }
         renderer.setClearColor(0x60a5fa, 1);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
         renderer.shadowMap.enabled = false;
 
         const scene = new THREE.Scene();
@@ -1093,11 +1112,23 @@
         sideFleetNum.rotation.y = Math.PI / 2;
         sideFleetNum.position.set(drvSideX + 0.025, FLOOR_Y + 0.72, 4.4);
 
-        trolley.add(frontBumper, frontCream, frontBlueStrip, skodaPlate, frontFleetNum, rearFleetNum, sideFleetNum);
+        const frontGrille = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.13, 0.035), darkMat);
+        frontGrille.position.set(0, FLOOR_Y + 0.34, fZ + 0.105);
+        const grilleSlats = [];
+        for (let n = 0; n < 5; n++) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.012, 0.018), new THREE.MeshLambertMaterial({ color: 0x64748b, metalness: 0.25 }));
+          slat.position.set(0, FLOOR_Y + 0.295 + n * 0.022, fZ + 0.13);
+          grilleSlats.push(slat);
+        }
+        trolley.add(frontBumper, frontCream, frontBlueStrip, skodaPlate, frontFleetNum, rearFleetNum, sideFleetNum, frontGrille, ...grilleSlats);
 
         // Headlights, High-Beam Cones & Turn Signals
         const headLightMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
         const turnLightMat = new THREE.MeshBasicMaterial({ color: 0xd97706 });
+        const hlFrameMat = new THREE.MeshLambertMaterial({ color: 0x263442 });
+        const hlFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.25, 0.055), hlFrameMat);
+        hlFrameL.position.set(0.84, FLOOR_Y + 0.46, fZ + 0.075);
+        const hlFrameR = hlFrameL.clone(); hlFrameR.position.x = -0.84;
         const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.17, 0.05), headLightMat);
         hlL.position.set(0.84, FLOOR_Y + 0.46, fZ + 0.115);
         const hlR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.17, 0.05), headLightMat);
@@ -1106,7 +1137,7 @@
         turnFL.position.set(drvSideX + 0.01, FLOOR_Y + 0.62, fZ - 0.28);
         const turnFR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), turnLightMat);
         turnFR.position.set(curbSideX - 0.01, FLOOR_Y + 0.62, fZ - 0.28);
-        trolley.add(hlL, hlR, turnFL, turnFR);
+        trolley.add(hlFrameL, hlFrameR, hlL, hlR, turnFL, turnFR);
 
         // Twin exterior rear-view mirrors: long brackets, housings and reflective glass.
         const mirrorArmMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
@@ -1438,9 +1469,17 @@
           const wg = new THREE.Group();
           const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.28, 16), tireMat);
           tire.rotation.z = Math.PI / 2;
-          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.30, 12), rimMat);
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.30, 16), rimMat);
           rim.rotation.z = Math.PI / 2;
-          wg.add(tire, rim);
+          const hubRingMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0, metalness: 0.35, roughness: 0.34 });
+          const hubDarkMat = new THREE.MeshLambertMaterial({ color: 0x334155, metalness: 0.25, roughness: 0.42 });
+          const ringL = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.022, 8, 20), hubRingMat);
+          ringL.rotation.y = Math.PI / 2; ringL.position.x = 0.151;
+          const ringR = ringL.clone(); ringR.position.x = -0.151;
+          const capL = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.035, 16), hubDarkMat);
+          capL.rotation.z = Math.PI / 2; capL.position.x = 0.168;
+          const capR = capL.clone(); capR.position.x = -0.168;
+          wg.add(tire, rim, ringL, ringR, capL, capR);
           wheelMeshes.push(wg);
           return wg;
         }
@@ -2098,16 +2137,14 @@
 
               setTimeout(() => {
                 if (state.gameOver) return;
-                audio.playDoubleHorn(v.kind === 'trolley' ? 295 : 370);
-                audio.playCoin();
-                state.cash += 25;
+                audio.playGreetingTone(v.kind === 'trolley' ? 320 : 390);
                 if (v.kind === 'trolley' && v.colleagueInfo) {
                   showToast(
-                    '👋 Водій ' + v.colleagueInfo.driver + ' (Борт №' + v.colleagueInfo.num + ') блимнув і посигналив у відповідь! (+25 ₴)',
+                    '👋 Водій ' + v.colleagueInfo.driver + ' (Борт №' + v.colleagueInfo.num + ') відповів блиманням і сигналом!',
                     false
                   );
                 } else {
-                  showToast('👋 Колега на зустрічній смузі привітався у відповідь! (+25 ₴)', false);
+                  showToast('👋 Водій зустрічного транспорту відповів блиманням і сигналом!', false);
                 }
               }, 340);
             }
@@ -2162,11 +2199,28 @@
         }
 
         function flashHighBeams() {
+          if (state.gameOver) return;
           try { audio.init(); } catch (e) {}
-          audio.playRelayClick();
-          state.flashTimer = 0.44;
+          state.flashTimer = 0.58;
+          audio.playFlashRelay();
+          showToast('🔦 Фарами блимнуто — без звукового сигналу', false);
+        }
+
+        function shortHornBeep() {
+          if (state.gameOver) return;
+          try { audio.init(); } catch (e) {}
+          audio.playCourtesyBeep();
+          showToast('📯 Короткий звуковий сигнал', false);
+        }
+
+        function greetDrivers() {
+          if (state.gameOver) return;
+          try { audio.init(); } catch (e) {}
+          state.flashTimer = 0.68;
           state.kolyaWaveTimer = 1.9;
-          triggerColleagueGreeting('блимнув фарами');
+          audio.playFlashRelay();
+          audio.playGreetingTone(360);
+          triggerColleagueGreeting('передав привітання фарами та сигналом');
         }
 
         function toggleHazard() {
@@ -2426,26 +2480,8 @@
         document.getElementById('btn-board-cab').addEventListener('click', () => setCameraMode(0));
 
         const hornBtn = document.getElementById('btn-horn');
-        let btnHornStart = 0;
-        hornBtn.addEventListener('pointerdown', e => {
-          e.preventDefault();
-          if (state.gameOver) return;
-          try { audio.init(); } catch (err) {}
-          btnHornStart = performance.now();
-          state.kolyaWaveTimer = 1.9;
-          hornBtn.classList.add('pressed');
-          audio.startHorn(310, 390);
-          triggerColleagueGreeting('посигналив');
-        });
-        const releaseHornBtn = () => {
-          hornBtn.classList.remove('pressed');
-          audio.stopHorn();
-          if (performance.now() - btnHornStart < 220) {
-            audio.playDoubleHorn(330);
-          }
-        };
-        hornBtn.addEventListener('pointerup', releaseHornBtn);
-        hornBtn.addEventListener('pointercancel', releaseHornBtn);
+        hornBtn.addEventListener('click', shortHornBeep);
+        document.getElementById('btn-greet').addEventListener('click', greetDrivers);
 
         document.querySelectorAll('.cam-btn').forEach(btn => {
           btn.addEventListener('click', () => setCameraMode(Number(btn.dataset.cam)));
@@ -2552,7 +2588,6 @@
         });
 
         // Keyboard controls
-        let hornPressTime = 0;
         window.addEventListener('keydown', e => {
           if (state.gameOver) return;
           const k = e.key.toLowerCase();
@@ -2565,12 +2600,8 @@
           if ((k === 'f' || k === 'а') && !e.repeat) flashHighBeams();
           if ((k === 'z' || k === 'я') && !e.repeat) toggleHazard();
           if ((k === 'p' || k === 'з') && !e.repeat) togglePoles();
-          if ((k === 'h' || k === 'р') && !e.repeat) {
-            hornPressTime = performance.now();
-            state.kolyaWaveTimer = 1.9;
-            audio.startHorn(310, 390);
-            triggerColleagueGreeting('посигналив');
-          }
+          if ((k === 'h' || k === 'р') && !e.repeat) shortHornBeep();
+          if ((k === 'g' || k === 'п') && !e.repeat) greetDrivers();
           if (k === '1') setCameraMode(0);
           if (k === '2') setCameraMode(1);
           if (k === '3') setCameraMode(2);
@@ -2583,12 +2614,6 @@
           if (k === 's' || k === 'і' || k === 'ы' || e.key === 'ArrowDown' || e.code === 'Space') controls.brake = false;
           if (k === 'a' || k === 'ф' || e.key === 'ArrowLeft') controls.left = false;
           if (k === 'd' || k === 'в' || e.key === 'ArrowRight') controls.right = false;
-          if (k === 'h' || k === 'р') {
-            audio.stopHorn();
-            if (performance.now() - hornPressTime < 220) {
-              audio.playDoubleHorn(330);
-            }
-          }
         });
 
         // =========================================================================
@@ -3359,7 +3384,7 @@
   document.getElementById('vec-btn-left').addEventListener('click',()=>{turn=-1;snap('лівий поворотник');});
   document.getElementById('vec-btn-right').addEventListener('click',()=>{turn=1;snap('правий поворотник');});
   document.getElementById('vec-btn-flash').addEventListener('click',()=>{flash=1.2;document.getElementById('btn-flash')?.click();const fx=document.getElementById('vector-flash-fx');fx.classList.remove('hidden');setTimeout(()=>fx.classList.add('hidden'),180);snap('моргання фарами');});
-  document.getElementById('vec-btn-horn').addEventListener('click',()=>{document.getElementById('btn-horn')?.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));setTimeout(()=>document.getElementById('btn-horn')?.dispatchEvent(new PointerEvent('pointerup',{bubbles:true})),280);snap('сигнал');});
+  document.getElementById('vec-btn-horn').addEventListener('click',()=>{document.getElementById('btn-horn')?.click();snap('короткий звуковий сигнал');});
   setInterval(()=>{if(flash>0)flash-=.1;},100);
 })();
 </script>
