@@ -120,11 +120,12 @@ async function main() {
     await page.locator('#btn-poles').click();
     await page.waitForTimeout(2600);
     const raised = await page.evaluate(() => window.__trolleySimDebug());
+    report.checks.polesUpDebug = raised;
     assert.equal(raised.polesRaised, true, 'Pole switch should raise both poles');
     assert(raised.poleRaiseAmt > 0.90, 'Poles should complete the raising animation');
     for (const [i, pole] of raised.poles.entries()) {
       assert(pole.scale > 0.98, `Pole ${i} should extend to full working length`);
-      assert(pole.tipWorld.y > 5.0 && pole.tipWorld.y < 6.1, `Pole ${i} collector shoe should reach overhead wire height`);
+      assert(pole.tipWorld.y > 5.0 && pole.tipWorld.y < 6.1, `Pole ${i} collector shoe should reach overhead wire height; actual=${JSON.stringify(pole)}`);
     }
     report.checks.polesUp = {
       pass: true,
