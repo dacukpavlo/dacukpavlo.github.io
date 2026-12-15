@@ -2567,6 +2567,49 @@
         }
         window.__launchTrolleyGame = launchGame;
 
+        // Read-only diagnostics are enabled only for the automated QA query (?qa=1).
+        // They let the smoke test verify the rendered 3D scene without changing game state.
+        if (new URLSearchParams(window.location.search).get('qa') === '1') {
+          window.__trolleySimDebug = () => {
+            const poles = polePivots.map((piv, idx) => {
+              piv.updateMatrixWorld(true);
+              const tipWorld = new THREE.Vector3();
+              poleShoeMeshes[idx].getWorldPosition(tipWorld);
+              const tipLocal = trolley.worldToLocal(tipWorld.clone());
+              return {
+                pitch: piv.rotation.x,
+                yaw: piv.rotation.y,
+                scale: piv.scale.z,
+                tipWorld: { x: tipWorld.x, y: tipWorld.y, z: tipWorld.z },
+                tipLocal: { x: tipLocal.x, y: tipLocal.y, z: tipLocal.z }
+              };
+            });
+            const waitingPeople = stopObjects.reduce(
+              (total, stop) => total + stop.waiters.filter(w => w.mesh.parent === scene).length,
+              0
+            );
+            const movingPedestrian = pedestrians[0];
+            return {
+              started: state.started,
+              speed: state.speed,
+              heading: state.heading,
+              x: trolley.position.x,
+              z: trolley.position.z,
+              polesRaised: state.polesRaised,
+              poleRaiseAmt: state.poleRaiseAmt,
+              poles,
+              waitingPeople,
+              passengersOnBoard: activePassengers.filter(p => p.state === 'seated').length,
+              passengersTracked: activePassengers.length,
+              pedestrians: pedestrians.length,
+              pedestrianLegAngle: movingPedestrian ? movingPedestrian.mesh.userData.legL.rotation.x : 0,
+              cityBuildings: cityBuildings.length,
+              trafficVehicles: trafficVehicles.length,
+              renderer: { width: renderer.domElement.width, height: renderer.domElement.height }
+            };
+          };
+        }
+
         // =========================================================================
         // 11. INPUT BINDINGS (MULTITOUCH PEDALS, VIRTUAL JOYSTICK, DRAG LOOK, KEYS)
         // =========================================================================
