@@ -95,12 +95,13 @@ async function main() {
     await page.locator('#btn-poles').click();
     await page.waitForTimeout(1900);
     const lowered = await page.evaluate(() => window.__trolleySimDebug());
+    report.checks.polesDownDebug = lowered;
     assert.equal(lowered.polesRaised, false, 'Pole switch should lower both poles');
     assert(lowered.poleRaiseAmt < 0.20, 'Poles should complete their lowering animation');
     for (const [i, pole] of lowered.poles.entries()) {
       assert(pole.scale <= 0.92, `Pole ${i} should be in stowed length`);
       assert(pole.tipLocal.z < -4.60 && pole.tipLocal.z > -5.35, `Pole ${i} should rest within the roof length`);
-      assert(pole.tipLocal.y > 3.15 && pole.tipLocal.y < 3.65, `Pole ${i} should lie close to roof height`);
+      assert(pole.tipLocal.y > 3.15 && pole.tipLocal.y < 3.65, `Pole ${i} should lie close to roof height; actual=${JSON.stringify(pole)}`);
     }
     report.checks.polesDown = {
       pass: true,
