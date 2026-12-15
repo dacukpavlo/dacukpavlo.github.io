@@ -858,6 +858,14 @@
 
         const trunkMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
         const crownMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+        const corniceMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+        const balconyMat = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
+        const balconyRailMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+        const balconyTopMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
+        const corniceGeo = new THREE.BoxGeometry(0.22, 0.32, 18.25);
+        const balconyGeo = new THREE.BoxGeometry(0.95, 0.13, 1.85);
+        const balconyRailGeo = new THREE.BoxGeometry(0.055, 0.62, 1.78);
+        const balconyTopGeo = new THREE.BoxGeometry(0.07, 0.055, 1.86);
 
         for (let z = -20; z <= 1600; z += 26) {
           [-1, 1].forEach((side, sIdx) => {
@@ -874,30 +882,18 @@
             // Modern street-facing facade: roof cornice, recessed entrance,
             // alternating balconies and metal balcony rails.
             const facadeX = side * 13.92;
-            const cornice = new THREE.Mesh(
-              new THREE.BoxGeometry(0.22, 0.32, 18.25),
-              new THREE.MeshLambertMaterial({ color: 0x64748b })
-            );
+            const cornice = new THREE.Mesh(corniceGeo, corniceMat);
             cornice.position.set(facadeX, bH - 0.18, z);
             scene.add(cornice);
             for (let floor = 1; floor <= Math.min(4, Math.floor((bH - 3) / 3.1)); floor++) {
               for (let bay = 0; bay < 3; bay++) {
                 if ((bay + floor + sIdx) % 2 === 0) continue;
                 const bz = z - 5.2 + bay * 5.2;
-                const balcony = new THREE.Mesh(
-                  new THREE.BoxGeometry(0.95, 0.13, 1.85),
-                  new THREE.MeshLambertMaterial({ color: 0xcbd5e1 })
-                );
+                const balcony = new THREE.Mesh(balconyGeo, balconyMat);
                 balcony.position.set(side * 13.38, floor * 3.05 + 0.72, bz);
-                const rail = new THREE.Mesh(
-                  new THREE.BoxGeometry(0.055, 0.62, 1.78),
-                  new THREE.MeshLambertMaterial({ color: 0x475569 })
-                );
+                const rail = new THREE.Mesh(balconyRailGeo, balconyRailMat);
                 rail.position.set(side * 12.94, floor * 3.05 + 1.05, bz);
-                const railTop = new THREE.Mesh(
-                  new THREE.BoxGeometry(0.07, 0.055, 1.86),
-                  new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })
-                );
+                const railTop = new THREE.Mesh(balconyTopGeo, balconyTopMat);
                 railTop.position.set(side * 12.94, floor * 3.37, bz);
                 scene.add(balcony, rail, railTop);
               }
