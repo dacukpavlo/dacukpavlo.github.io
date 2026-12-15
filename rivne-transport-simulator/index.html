@@ -1578,7 +1578,7 @@
         const POLE_LEN = 6.85;
         const POLE_HINGE_Z = 1.20;
         const POLE_HINGE_Y = ROOF_Y + 0.18;
-        const POLE_STOW_SCALE = 0.90;
+        const POLE_STOW_SCALE = 1.0;
         const polePivots = [];
         const poleShoeMeshes = [];
         const poleShaftMeshes = [];
@@ -2999,14 +2999,14 @@
             const targetPointLocal = trolley.worldToLocal(targetPointWorld.clone());
             const poleVector = targetPointLocal.clone().sub(piv.position);
             const horizontalLength = Math.max(0.001, Math.hypot(poleVector.x, poleVector.z));
-            const raisedPitch = -Math.atan2(poleVector.y, horizontalLength);
+            const raisedPitch = Math.atan2(poleVector.y, horizontalLength);
             const raisedYaw = Math.atan2(poleVector.x, poleVector.z);
             const requiredPoleLength = poleVector.length();
 
             // Down: the full-length poles rest in roof cradles. Up: the same
             // poles rise and their swivel shoes sit directly on the selected wires.
             const poleRaise = state.poleRaiseAmt;
-            const loweredPitch = -0.008;
+            const loweredPitch = 0.012;
             const desiredYaw = state.polesRaised ? raisedYaw : Math.PI;
             const desiredPitch = loweredPitch + (raisedPitch - loweredPitch) * poleRaise;
             piv.rotation.x += (desiredPitch - piv.rotation.x) * Math.min(1, dt * 4.8);
