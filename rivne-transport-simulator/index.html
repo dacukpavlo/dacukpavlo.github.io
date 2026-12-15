@@ -2918,36 +2918,37 @@
             Math.abs(Math.sin(state.heading)) > 0.68
           );
           const turningOnBranch = !!branchIntersection;
-          const headLocal = new THREE.Vector3(0, POLE_HINGE_Y, POLE_HINGE_Z);
-          const headWorld = headLocal.clone().applyMatrix4(trolley.matrixWorld);
           const travelSign = Math.sign(state.speed) || 1;
           let showArcSpark = false;
 
           polePivots.forEach((piv, idx) => {
+            // Calculate the hinge separately for each pole: in a junction, the
+            // two roof mounts have slightly different world-Z coordinates.
+            const pivotWorld = new THREE.Vector3();
+            piv.getWorldPosition(pivotWorld);
             const laneOffset = idx === 0 ? -WIRE_SEP / 2 : WIRE_SEP / 2;
             let targetWorldX;
             let targetWorldZ;
             let wireHeadingWorld = 0;
             let wireY = WIRE_H;
+            const verticalReach = POLE_LEN * POLE_LEN - Math.pow(wireY - pivotWorld.y, 2);
+            const horizontalReach = Math.sqrt(Math.max(0, verticalReach));
 
             if (turningOnBranch) {
-              // Cross-street contact wires run along world X. The shoes trail in
-              // the opposite direction to the trolleybus' movement.
-              const dzOnBranch = branchIntersection.z + laneOffset - headWorld.z;
-              const horizontal = Math.sqrt(Math.max(0, POLE_LEN * POLE_LEN - Math.pow(WIRE_H - headWorld.y, 2)));
-              const remainingX = Math.sqrt(Math.max(0, horizontal * horizontal - dzOnBranch * dzOnBranch));
-              targetWorldX = headWorld.x - Math.sign(Math.sin(state.heading)) * travelSign * remainingX;
-              targetWorldZ = branchIntersection.z + laneOffset;
+              // Cross-street pair runs along world X. Each shoe trails behind
+              // its own hinge, not behind the centre of the bus.
+              const targetZ = branchIntersection.z + laneOffset;
+              const dzOnBranch = targetZ - pivotWorld.z;
+              const dxReach = Math.sqrt(Math.max(0, horizontalReach * horizontalReach - dzOnBranch * dzOnBranch));
+              targetWorldX = pivotWorld.x - Math.sign(Math.sin(state.heading)) * travelSign * dxReach;
+              targetWorldZ = targetZ;
               wireHeadingWorld = Math.PI / 2;
             } else {
-              // Main route pair is parallel to world Z. Keep the contact shoe on
-              // the matching left/right wire and let the pole trail behind.
+              // Main contact pair runs along world Z. Match each pole to its own wire.
               targetWorldX = -3.5 + laneOffset;
-              const dxToWire = targetWorldX - headWorld.x;
-              const horizontal = Math.sqrt(Math.max(0, POLE_LEN * POLE_LEN - Math.pow(WIRE_H - headWorld.y, 2)));
-              const remainingZ = Math.sqrt(Math.max(0, horizontal * horizontal - dxToWire * dxToWire));
-              targetWorldZ = headWorld.z - travelSign * remainingZ;
-              wireHeadingWorld = 0;
+              const dxToWire = targetWorldX - pivotWorld.x;
+              const dzReach = Math.sqrt(Math.max(0, horizontalReach * horizontalReach - dxToWire * dxToWire));
+              targetWorldZ = pivotWorld.z - travelSign * dzReach;
               wireY = WIRE_H + getWireSag(targetWorldZ);
             }
 
@@ -2957,11 +2958,12 @@
             const horizontalLength = Math.max(0.001, Math.hypot(poleVector.x, poleVector.z));
             const raisedPitch = -Math.atan2(poleVector.y, horizontalLength);
             const raisedYaw = Math.atan2(poleVector.x, poleVector.z);
+            const requiredPoleLength = poleVector.length();
 
-            // Down: full-length poles lie back in the roof cradles; up: the same
+            // Down: the full-length poles rest in roof cradles. Up: the same
             // poles rise and their swivel shoes sit directly on the selected wires.
             const poleRaise = state.poleRaiseAmt;
-            const loweredPitch = -0.012;
+            const loweredPitch = -0.008;
             const desiredYaw = state.polesRaised ? raisedYaw : Math.PI;
             const desiredPitch = loweredPitch + (raisedPitch - loweredPitch) * poleRaise;
             piv.rotation.x += (desiredPitch - piv.rotation.x) * Math.min(1, dt * 4.8);
@@ -2973,24 +2975,24 @@
             const targetScale = POLE_STOW_SCALE + (1 - POLE_STOW_SCALE) * poleRaise;
             piv.scale.z += (targetScale - piv.scale.z) * Math.min(1, dt * 5.0);
 
-            // Keep the collector shoe aligned with the direction of the overhead wire.
-            poleShoeMeshes[idx].rotation.y = wireHeadingWorld - state.heading - piv.rotation.y;
+            // The shoe swivels with the wire when raised; while stowed it stays
+            // parallel with the folded boom.
+            poleShoeMeshes[idx].rotation.y = state.polesRaised
+              ? wireHeadingWorld - state.heading - piv.rotation.y
+              : 0;
 
             const shoeWorld = new THREE.Vector3();
             poleShoeMeshes[idx].getWorldPosition(shoeWorld);
             const shoeLocalInBus = trolley.worldToLocal(shoeWorld.clone());
             retrieverRopes[idx].geometry.setFromPoints([shoeLocalInBus, retrieverPos[idx]]);
 
-            // Drop the poles only when the roof has moved beyond the actual wire
-            // reach, not merely because the body is turning inside a junction.
-            const wireLateralError = turningOnBranch
-              ? Math.abs(headWorld.z - (branchIntersection.z + laneOffset))
-              : Math.abs(headWorld.x - (-3.5 + laneOffset));
-            if (state.polesRaised && !turningOnBranch && wireLateralError > POLE_LEN - 0.8 &&
-                Math.abs(state.speed) > 7.5) {
+            // Detach only when the requested wire contact point is beyond the
+            // physical length of the pole; normal steering through a junction is safe.
+            if (state.polesRaised && requiredPoleLength > POLE_LEN + 0.30 &&
+                Math.abs(state.speed) > 5.5) {
               state.polesRaised = false;
               audio.playRelayClick();
-              showToast('⚡ Штанги втратили контакт із проводами. Зупиніться та підніміть їх знову.', true);
+              showToast('⚡ Штанга втратила контакт із проводом. Зупиніться та підніміть її знову.', true);
             }
 
             if (state.polesRaised && Math.abs(state.speed) > 2.0 && Math.random() < 0.035) {
