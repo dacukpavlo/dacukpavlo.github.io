@@ -59,6 +59,12 @@ async function main() {
     assert.equal(initial.roundaboutCount, 2, 'Two circular junctions should be built');
     assert.equal(initial.roundaboutWireCount, 4, 'Each roundabout should have a paired curved overhead wire');
     assert.equal(initial.secondaryRoadCount, 2, 'Both parallel side avenues should be built');
+    await page.locator('#start-route-2').click();
+    assert.equal(await page.evaluate(() => window.__selectedRouteOnStart), 2,
+      'Route 2 selector should activate Lenokom–Boiarka');
+    await page.locator('#start-route-7').click();
+    assert.equal(await page.evaluate(() => window.__selectedRouteOnStart), 7,
+      'Route 7 selector should activate Pivnichne–Boiarka');
     report.checks.routeNetwork = {
       pass: true,
       route7: initial.routeOptions[7],
