@@ -95,10 +95,10 @@ async function main() {
     };
 
     await page.keyboard.down('s');
-    await page.waitForTimeout(2600);
+    await page.waitForTimeout(650);
     await page.keyboard.up('s');
     const stopped = await page.evaluate(() => window.__trolleySimDebug());
-    assert(Math.abs(stopped.speed) < 0.5, `Trolleybus must be stopped before handling poles; speed=${stopped.speed}`);
+    assert(Math.abs(stopped.speed) < 0.03, `Trolleybus must be stopped in neutral before handling poles (without selecting reverse); speed=${stopped.speed}`);
 
     await page.locator('#btn-poles').click();
     await page.waitForTimeout(2200);
