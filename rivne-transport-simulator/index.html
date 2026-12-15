@@ -961,9 +961,9 @@
           const g = new THREE.Group();
           const shirtMat = new THREE.MeshLambertMaterial({ color: shirtHex || 0x2563eb });
 
-          const legL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.15), pantsMat);
+          const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.72, 10), pantsMat);
           legL.position.set(0.1, 0.36, 0);
-          const legR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.15), pantsMat);
+          const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.72, 10), pantsMat);
           legR.position.set(-0.1, 0.36, 0);
           const shoeMat = new THREE.MeshLambertMaterial({ color: 0x17202c, roughness: 0.8 });
           const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.10, 0.29), shoeMat);
@@ -973,7 +973,7 @@
           const belt = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.075, 0.25), new THREE.MeshLambertMaterial({ color: 0x252e39 }));
           belt.position.set(0, 0.72, 0);
 
-          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.24), shirtMat);
+          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.235, 0.62, 12, 1), shirtMat);
           torso.position.set(0, 1.03, 0);
           const shoulderL = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8), shirtMat);
           const shoulderR = shoulderL.clone();
@@ -1031,19 +1031,27 @@
 
           const lArmPiv = new THREE.Group();
           lArmPiv.position.set(0.26, 1.28, 0);
-          const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.52, 0.12), shirtMat);
-          lArm.position.set(0, -0.22, 0);
-          const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), skinMat);
-          lHand.position.set(0, -0.49, 0.015);
-          lArmPiv.add(lArm, lHand);
+          const lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.058, 0.34, 10), shirtMat);
+          lArm.position.set(0, -0.18, 0);
+          const lElbow = new THREE.Mesh(new THREE.SphereGeometry(0.064, 10, 8), shirtMat);
+          lElbow.position.set(0, -0.37, 0);
+          const lForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.22, 10), shirtMat);
+          lForearm.position.set(0, -0.47, 0.012);
+          const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), skinMat);
+          lHand.position.set(0, -0.60, 0.025);
+          lArmPiv.add(lArm, lElbow, lForearm, lHand);
 
           const rArmPiv = new THREE.Group();
           rArmPiv.position.set(-0.26, 1.28, 0);
-          const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.52, 0.12), shirtMat);
-          rArm.position.set(0, -0.22, 0);
-          const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), skinMat);
-          rHand.position.set(0, -0.49, 0.015);
-          rArmPiv.add(rArm, rHand);
+          const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.058, 0.34, 10), shirtMat);
+          rArm.position.set(0, -0.18, 0);
+          const rElbow = new THREE.Mesh(new THREE.SphereGeometry(0.064, 10, 8), shirtMat);
+          rElbow.position.set(0, -0.37, 0);
+          const rForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.22, 10), shirtMat);
+          rForearm.position.set(0, -0.47, 0.012);
+          const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), skinMat);
+          rHand.position.set(0, -0.60, 0.025);
+          rArmPiv.add(rArm, rElbow, rForearm, rHand);
 
           g.add(legL, legR, shoeL, shoeR, belt, torso, shoulderL, shoulderR, collar, shirtPlacket, shirtHem, headGroup, lArmPiv, rArmPiv);
           g.userData = { legL, legR, headGroup, lArmPiv, rArmPiv, torso, shoulderL, shoulderR };
@@ -1578,7 +1586,7 @@
         const POLE_LEN = 6.85;
         const POLE_HINGE_Z = 1.20;
         const POLE_HINGE_Y = ROOF_Y + 0.18;
-        const POLE_STOW_SCALE = 1.0;
+        const POLE_STOW_SCALE = 1.0; // Full-length poles fold horizontally into roof cradles; they do not telescope.
         const polePivots = [];
         const poleShoeMeshes = [];
         const poleShaftMeshes = [];
@@ -1630,11 +1638,18 @@
           insulation.rotation.x = Math.PI / 2;
           insulation.position.z = 0.60;
 
-          const collarPositions = [0.22, 0.96, 1.34, 5.95, 6.38];
+          const collarPositions = [0.22, 0.96, 1.34, 2.35, 3.55, 4.75, 5.95, 6.38];
           const collars = collarPositions.map((z, ci) => {
             const ring = new THREE.Mesh(poleRingGeo, ci === 0 || ci === 4 ? poleShoeMaterials.metal : poleShoeMaterials.rubber);
             ring.position.z = z;
             return ring;
+          });
+          const telescopicSleeveGeo = new THREE.CylinderGeometry(0.031, 0.034, 0.44, 10);
+          const telescopicSleeves = [2.35, 3.55, 4.75].map((z, si) => {
+            const sleeve = new THREE.Mesh(telescopicSleeveGeo, si === 1 ? poleShoeMaterials.metal : poleShoeMaterials.insulator);
+            sleeve.rotation.x = Math.PI / 2;
+            sleeve.position.z = z;
+            return sleeve;
           });
 
           // Swivelling trolley shoe: metal fork, carbon contact insert and two end stops.
@@ -1661,7 +1676,7 @@
           cradleSideR.position.x = px + 0.13;
           trolley.add(cradleBase, cradleSideL, cradleSideR);
 
-          piv.add(shaft, insulation, ...collars, shoeGroup);
+          piv.add(shaft, insulation, ...collars, ...telescopicSleeves, shoeGroup);
           trolley.add(piv);
           polePivots.push(piv);
           poleShoeMeshes.push(shoeGroup);
@@ -3009,12 +3024,12 @@
             const loweredPitch = 0.012;
             const desiredYaw = state.polesRaised ? raisedYaw : Math.PI;
             const desiredPitch = loweredPitch + (raisedPitch - loweredPitch) * poleRaise;
-            piv.rotation.x += (desiredPitch - piv.rotation.x) * Math.min(1, dt * 4.8);
+            piv.rotation.x += (desiredPitch - piv.rotation.x) * Math.min(1, dt * 3.6);
             const yawDelta = Math.atan2(
               Math.sin(desiredYaw - piv.rotation.y),
               Math.cos(desiredYaw - piv.rotation.y)
             );
-            piv.rotation.y += yawDelta * Math.min(1, dt * 5.0);
+            piv.rotation.y += yawDelta * Math.min(1, dt * 3.8);
             const targetScale = POLE_STOW_SCALE + (1 - POLE_STOW_SCALE) * poleRaise;
             piv.scale.z += (targetScale - piv.scale.z) * Math.min(1, dt * 5.0);
 
@@ -3321,6 +3336,9 @@
             const p = activePassengers[i];
             p.walkPhase += dt * 11;
             const swing = Math.sin(p.walkPhase) * 0.42;
+            if (p.mesh.userData.headGroup) p.mesh.userData.headGroup.rotation.y = Math.sin(p.walkPhase * 0.34) * 0.10;
+            if (p.mesh.userData.lArmPiv) p.mesh.userData.lArmPiv.rotation.x = -0.12 - swing * 0.48;
+            if (p.mesh.userData.rArmPiv) p.mesh.userData.rArmPiv.rotation.x = 0.12 + swing * 0.48;
 
             if (p.state === 'alighting_aisle') {
               p.mesh.userData.legL.rotation.x = swing;
