@@ -196,10 +196,12 @@ async function main() {
     // collecting from the straight cross-street contact pair.
     await page.evaluate(() => window.__trolleySimTestSetPose(69.2, 560, Math.PI / 2, 5));
     const crossStreetStart = await page.evaluate(() => window.__trolleySimDebug());
-    await page.waitForTimeout(3200);
+    await page.waitForTimeout(8500);
     const crossStreetEnd = await page.evaluate(() => window.__trolleySimDebug());
     assert(crossStreetEnd.x > crossStreetStart.x + 10,
       `Trolleybus should leave the roundabout along the cross-street; start x=${crossStreetStart.x}, end x=${crossStreetEnd.x}`);
+    assert.equal(crossStreetEnd.roundaboutActive, false,
+      'Trolleybus should clear the roundabout and be on the cross-street');
     assert(Math.abs(crossStreetEnd.z - 560) < 1.2,
       `Trolleybus should stay on the cross-street centreline; z=${crossStreetEnd.z}`);
     assert(crossStreetEnd.polesRaised && crossStreetEnd.poles.every(p => p.tipWorld.y > 5.0 && p.tipWorld.y < 6.1),
@@ -215,7 +217,7 @@ async function main() {
 
     await page.evaluate(() => window.__trolleySimTestSetPose(52, 580, 0, 5));
     const sideStreetStart = await page.evaluate(() => window.__trolleySimDebug());
-    await page.waitForTimeout(3200);
+    await page.waitForTimeout(8500);
     const sideStreetEnd = await page.evaluate(() => window.__trolleySimDebug());
     assert(Math.abs(sideStreetEnd.x - 52) < 1.6,
       `Trolleybus should stay centred on the parallel avenue; x=${sideStreetEnd.x}`);
