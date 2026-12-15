@@ -162,7 +162,15 @@ async function main() {
     await page.keyboard.up('ArrowLeft');
     const ringEnd = await page.evaluate(() => window.__trolleySimDebug());
     const ringReturnDistance = Math.hypot(ringEnd.x - ringStart.x, ringEnd.z - ringStart.z);
+    report.checks.roundaboutDebug = {
+      start: ringStart,
+      end: ringEnd,
+      returnDistance: ringReturnDistance
+    };
+    assert.equal(ringEnd.gameOver, false,
+      `Roundabout drive unexpectedly ended the shift: ${JSON.stringify(ringEnd)}`);
     assert(ringEnd.heading < ringStart.heading - 5.2,
+
       `Roundabout must allow a full circle without clamping the heading; start=${ringStart.heading}, end=${ringEnd.heading}`);
     assert(ringReturnDistance < 8.0,
       `Trolleybus should return near its starting point after one roundabout circuit; distance=${ringReturnDistance}`);
